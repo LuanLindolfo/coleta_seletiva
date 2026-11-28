@@ -27,12 +27,13 @@ GITHUB_FILE_PATH = "ranking.json"
 
 
 # ==============================================================================
-# LEITURA DO RANKING NO GITHUB
+# LEITURA DO RANKING NO GITHUB (TOP 5 POR MODO, MELHOR RECORDE POR JOGADOR)
 # ==============================================================================
 def ler_ranking_github():
-    """Lê o ranking.json da API do GitHub e retorna os 5 melhores únicos."""
+    """Lê o ranking.json e separa o Top 5 único de cada modo."""
+    por_modo = {"campanha": [], "infinito": [], "tempo": []}
     if not GITHUB_TOKEN or not GITHUB_REPO:
-        return None, None, "GITHUB_TOKEN ou GITHUB_REPO não configurados nos Secrets do Streamlit."
+        return por_modo, None, "GITHUB_TOKEN ou GITHUB_REPO não configurados nos Secrets do Streamlit."
 
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{GITHUB_FILE_PATH}?t={int(datetime.now().timestamp())}"
     req = urllib.request.Request(
@@ -51,22 +52,36 @@ def ler_ranking_github():
             dados = json.loads(conteudo_decodificado)
             if not isinstance(dados, list):
                 dados = []
-            ordenados = sorted(
-                dados,
+
+            dados.sort(
                 key=lambda x: (
                     -int(x.get("pontos", 0)),
                     -int(x.get("fase", 1)),
                     x.get("data", ""),
-                ),
+                )
             )
-            return ordenados[:5], payload["sha"], None
+
+            for m in ("campanha", "infinito", "tempo"):
+                vistos = set()
+                lista_m = []
+                for item in dados:
+                    modo_item = str(item.get("modo", "campanha")).strip().lower()
+                    if modo_item != m:
+                        continue
+                    chave = str(item.get("nome", "")).strip().lower()
+                    if chave and chave not in vistos:
+                        vistos.add(chave)
+                        lista_m.append(item)
+                por_modo[m] = lista_m[:5]
+
+            return por_modo, payload["sha"], None
     except urllib.error.HTTPError as e:
         detalhe = e.read().decode("utf-8", errors="ignore")
         if e.code == 404:
-            return [], None, None
-        return None, None, f"Erro HTTP {e.code}: {detalhe}"
+            return por_modo, None, None
+        return por_modo, None, f"Erro HTTP {e.code}: {detalhe}"
     except Exception as e:
-        return None, None, f"Erro de conexão com GitHub: {e}"
+        return por_modo, None, f"Erro de conexão com GitHub: {e}"
 
 
 # ==============================================================================
@@ -304,7 +319,7 @@ def carregar_e_recortar_dependencias():
             (0.04, 0.51, 0.27, 0.99),   # 3 Lixeirinha Verde
             (0.27, 0.51, 0.50, 0.99),   # 4 Gotinha Azul
             (0.50, 0.51, 0.74, 0.99),   # 5 Árvore Sabedoria
-            (0.74, 0.51, 0.96, 0.99),   # 6 Folhinha Ágil
+            (0.74, 0.51, 0.96, 0.99),   # 6 Folhinha Turbo
         ]
         for x1, y1, x2, y2 in coords_mascotes:
             rec = _recortar_relativo(img_turma, x1, y1, x2, y2, transparente=True)
@@ -888,7 +903,7 @@ with aba_jogar:
         </div>
 
         <div id="banner-aviso-nome">⚠️ Digite seu apelido no campo acima para liberar o início do jogo!</div>
-        <div id="banner-status-podio">⏳ Registrando pontuação no GitHub...</div>
+        <div id="banner-status-podio">⏳ Verificando recorde no GitHub...</div>
 
         <div class="lixeiras-touch">
           <button type="button" class="btn-lixeira b1 ativa" data-tipo="1">1 · Papel</button>
@@ -938,7 +953,7 @@ with aba_jogar:
           const INK = '#1E293B';
 
           // ==================================================================
-          // SINTETIZADOR DE ÁUDIO WEB AUDIO API (SEM ARQUIVOS EXTRAS)
+          // SINTETIZADOR DE ÁUDIO WEB AUDIO API
           // ==================================================================
           let audioCtx = null;
           let muted = false;
@@ -1061,20 +1076,20 @@ with aba_jogar:
           };
 
           const ITENS_FASE_1 = [
-            { tipo: 1, sprite: imgs.lixo[0] }, // Jornal
-            { tipo: 1, sprite: imgs.lixo[1] }, // Papelão
-            { tipo: 2, sprite: imgs.lixo[2] }, // Garrafa PET
-            { tipo: 2, sprite: imgs.lixo[3] }, // Copo Plástico
-            { tipo: 5, sprite: imgs.lixo[8] }, // Maçã
-            { tipo: 5, sprite: imgs.lixo[9] }  // Banana
+            { tipo: 1, sprite: imgs.lixo[0] },
+            { tipo: 1, sprite: imgs.lixo[1] },
+            { tipo: 2, sprite: imgs.lixo[2] },
+            { tipo: 2, sprite: imgs.lixo[3] },
+            { tipo: 5, sprite: imgs.lixo[8] },
+            { tipo: 5, sprite: imgs.lixo[9] }
           ];
 
           const ITENS_TODOS = [
             ...ITENS_FASE_1,
-            { tipo: 3, sprite: imgs.lixo[4] }, // Garrafa Vidro
-            { tipo: 3, sprite: imgs.lixo[5] }, // Pote Vidro
-            { tipo: 4, sprite: imgs.lixo[6] }, // Latinha
-            { tipo: 4, sprite: imgs.lixo[7] }  // Lata Aço
+            { tipo: 3, sprite: imgs.lixo[4] },
+            { tipo: 3, sprite: imgs.lixo[5] },
+            { tipo: 4, sprite: imgs.lixo[6] },
+            { tipo: 4, sprite: imgs.lixo[7] }
           ];
 
           const ITEM_PIZZA = { tipo: 5, sprite: imgs.extras.pizza, bonus: 2 };
@@ -1099,7 +1114,7 @@ with aba_jogar:
           ];
 
           // ==================================================================
-          // SISTEMA DE SAVE AUTOMÁTICO POR APELIDO DO JOGADOR
+          // SAVE AUTOMÁTICO POR APELIDO DO JOGADOR
           // ==================================================================
           function chaveSaveJogador() {
             const slug = (NOME_JOGADOR || '').trim().toLowerCase();
@@ -1156,7 +1171,7 @@ with aba_jogar:
           }
 
           // ==================================================================
-          // ENVIO DIRETO AO GITHUB (PÓDIO + NUVEM DE PROGRESSO)
+          // ENVIO DIRETO AO GITHUB (MELHOR RECORDE POR JOGADOR + TOP 5 POR MODO)
           // ==================================================================
           async function registrarPontuacaoNoGitHub(ptsFinal, faseFinal) {
             const limiteModo = MODO_JOGO === 'campanha' ? 40 : 999;
@@ -1164,7 +1179,7 @@ with aba_jogar:
             if (pts <= 0 || !NOME_JOGADOR || !GH_TOKEN || !GH_REPO) return;
 
             bannerPodio.style.display = 'block';
-            bannerPodio.textContent = `⏳ Gravando ${pts} pts de ${NOME_JOGADOR} no GitHub...`;
+            bannerPodio.textContent = `⏳ Verificando recorde de ${NOME_JOGADOR} (${pts} pts)...`;
 
             const apiUrl = `https://api.github.com/repos/${GH_REPO}/contents/ranking.json`;
             const headers = {
@@ -1188,6 +1203,18 @@ with aba_jogar:
                 throw new Error(`HTTP ${getResp.status}`);
               }
 
+              const chaveJogador = NOME_JOGADOR.trim().toLowerCase();
+              const registroAnterior = listaAtual.find(
+                (item) =>
+                  String(item.nome || '').trim().toLowerCase() === chaveJogador &&
+                  String(item.modo || 'campanha').trim().toLowerCase() === MODO_JOGO
+              );
+
+              if (registroAnterior && Number(registroAnterior.pontos || 0) >= pts) {
+                bannerPodio.textContent = `ℹ️ Seu recorde no modo ${MODO_JOGO.toUpperCase()} continua ${registroAnterior.pontos} pts!`;
+                return;
+              }
+
               const agora = new Date();
               const pad = (n) => String(n).padStart(2, '0');
               const dataStr = `${pad(agora.getDate())}/${pad(agora.getMonth() + 1)} ${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
@@ -1206,19 +1233,25 @@ with aba_jogar:
                 String(a.data).localeCompare(String(b.data))
               );
 
-              const unicos = [];
-              const vistos = new Set();
-              for (const item of listaAtual) {
-                const k = String(item.nome || '').trim().toLowerCase();
-                if (k && !vistos.has(k)) {
-                  vistos.add(k);
-                  unicos.push(item);
+              const finalPorModo = [];
+              for (const m of ['campanha', 'infinito', 'tempo']) {
+                const unicosModo = [];
+                const vistos = new Set();
+                for (const item of listaAtual) {
+                  const modoItem = String(item.modo || 'campanha').trim().toLowerCase();
+                  if (modoItem !== m) continue;
+                  const k = String(item.nome || '').trim().toLowerCase();
+                  if (k && !vistos.has(k)) {
+                    vistos.add(k);
+                    unicosModo.push({ ...item, modo: m });
+                  }
                 }
+                finalPorModo.push(...unicosModo.slice(0, 5));
               }
 
               const body = {
-                message: `chore: registra ${pts} pts de ${NOME_JOGADOR} (${MODO_JOGO})`,
-                content: utf8ToBase64(JSON.stringify(unicos.slice(0, 5), null, 2))
+                message: `chore: novo recorde de ${NOME_JOGADOR} (${pts} pts - ${MODO_JOGO})`,
+                content: utf8ToBase64(JSON.stringify(finalPorModo, null, 2))
               };
               if (shaAtual) body.sha = shaAtual;
 
@@ -1230,7 +1263,7 @@ with aba_jogar:
 
               if (!putResp.ok) throw new Error(`HTTP ${putResp.status}`);
 
-              bannerPodio.textContent = `✅ ${pts} pts salvos! Clique em "Atualizar Pódio" abaixo.`;
+              bannerPodio.textContent = `🏆 Novo recorde (${pts} pts) salvo! Clique em "Atualizar Pódio" abaixo.`;
             } catch (err) {
               bannerPodio.textContent = `❌ Erro ao salvar no GitHub: ${err.message}`;
             }
@@ -1260,7 +1293,7 @@ with aba_jogar:
             escudoAtivo: false,
             avisoFaseTexto: '',
             avisoFaseTimer: 0,
-            missao: null, // { tipo, nome, meta, atual, bonus }
+            missao: null,
             bannerErroIdx: -1,
             bannerErroTimer: 0,
             bannerDicaIdx: -1,
@@ -1430,7 +1463,7 @@ with aba_jogar:
             } else if (state.faseAtual === 1 && MODO_JOGO === 'campanha') {
               modelo = ITENS_FASE_1[Math.floor(Math.random() * ITENS_FASE_1.length)];
             } else if (state.faseAtual >= 3 && Math.random() < 0.16) {
-              modelo = ITEM_PIZZA; // Pegadinha: pizza engordurada vai no Orgânico!
+              modelo = ITEM_PIZZA;
             } else {
               modelo = ITENS_TODOS[Math.floor(Math.random() * ITENS_TODOS.length)];
             }
@@ -1581,7 +1614,7 @@ with aba_jogar:
               ctx.fillText(state.combo >= 2 ? `${coracoes} 🔥${state.combo}x` : coracoes, 325, 34);
             }
 
-            // 3. Desafio Relâmpago (Missão Ativa) no canto superior direito
+            // 3. Desafio Relâmpago (Missão Ativa)
             if (state.missao) {
               ctx.fillStyle = '#FEFCE8';
               roundRectPath(canvas.width - 235, 12, 221, 44, 22);
@@ -1604,7 +1637,7 @@ with aba_jogar:
               );
             }
 
-            // 4. Timers de Fever / Power-ups abaixo do HUD
+            // 4. Timers de Fever / Power-ups
             let badgeX = 14;
             if (state.feverTimer > 0) {
               ctx.fillStyle = '#FACC15';
@@ -1876,7 +1909,6 @@ with aba_jogar:
             state.spawnTimer -= dt;
             if (state.spawnTimer <= 0) {
               spawnItem();
-              // Na Fase 5 cai em dupla ocasionalmente
               if (state.faseAtual >= 5 && Math.random() < 0.35) {
                 spawnItem(true);
               }
@@ -1935,7 +1967,6 @@ with aba_jogar:
                   state.acertos += 1;
                   perfil.totalAcertos = (perfil.totalAcertos || 0) + 1;
 
-                  // Ativa Fever Mode a cada 10x de combo
                   if (state.combo > 0 && state.combo % 10 === 0 && state.feverTimer <= 0) {
                     state.feverTimer = 6.0;
                     canvasFrame.classList.add('fever-glow');
@@ -1945,7 +1976,6 @@ with aba_jogar:
                     tocarSintetizador('combo', state.combo);
                   }
 
-                  // Verifica progresso da Missão Relâmpago
                   let bonusMissao = 0;
                   if (state.missao && (item.tipo === state.missao.tipo || item.especial === 'coringa')) {
                     state.missao.atual += 1;
@@ -1962,7 +1992,6 @@ with aba_jogar:
                     ganho = multFever + bonusMissao;
                     state.pontos = Math.min(40, state.pontos + ganho);
 
-                    // Avança fases (1 a 5 a cada 8 pontos)
                     const novaFase = Math.min(5, Math.floor(state.pontos / 8) + 1);
                     if (novaFase > state.faseAtual && state.pontos < 40) {
                       state.faseAtual = novaFase;
@@ -2153,42 +2182,55 @@ with aba_jogar:
     components.html(html_final, height=690, scrolling=False)
 
     # ==========================================================================
-    # PÓDIO TOP 5 CENTRALIZADO LOGO ABAIXO DO JOGO
+    # PÓDIO TOP 5 OFICIAL POR MODO (MELHOR RECORDE POR JOGADOR)
     # ==========================================================================
     with st.container(key="ranking_panel"):
         c_tit, c_btn = st.columns([3, 1])
         with c_tit:
-            st.subheader("🏆 Pódio Top 5 Oficial")
+            st.subheader("🏆 Pódio Top 5 Oficial por Modo")
         with c_btn:
             if st.button("🔄 Atualizar Pódio", key="btn_refresh_rank", use_container_width=True):
                 st.rerun()
 
-        ranking, _, erro_rank = ler_ranking_github()
+        rankings_por_modo, _, erro_rank = ler_ranking_github()
         if erro_rank:
             st.warning(erro_rank)
-        elif not ranking:
-            st.info("Nenhuma pontuação registrada ainda. Digite seu nome, jogue e seja o 1º no pódio!")
         else:
+            tab_camp, tab_inf, tab_tmp = st.tabs(
+                ["🚩 Campanha (Top 5)", "♾️ Infinito (Top 5)", "⏱️ Tempo (Top 5)"]
+            )
+            mapa_tabs = [
+                (tab_camp, "campanha"),
+                (tab_inf, "infinito"),
+                (tab_tmp, "tempo"),
+            ]
             medalhas = ["🥇", "🥈", "🥉", "4º", "5º"]
-            for idx, item in enumerate(ranking):
-                classe_tier = f"podium-{idx + 1}" if idx < 3 else ""
-                pos = medalhas[idx] if idx < len(medalhas) else f"{idx + 1}º"
-                nome_r = item.get("nome", "Jogador")
-                pts_r = item.get("pontos", 0)
-                modo_r = str(item.get("modo", "campanha")).capitalize()
-                data_r = item.get("data", "")
 
-                st.html(
-                    f"""
-                    <div class="podium-row {classe_tier}">
-                        <div>
-                            <div style="font-size: 1.05rem;">{pos} <b>{nome_r}</b></div>
-                            <div style="font-size: 0.8rem; opacity: 0.8;">Modo {modo_r} • {data_r}</div>
-                        </div>
-                        <div class="podium-pts">{pts_r} pts</div>
-                    </div>
-                    """
-                )
+            for aba_m, chave_m in mapa_tabs:
+                with aba_m:
+                    lista_m = rankings_por_modo.get(chave_m, [])
+                    if not lista_m:
+                        st.info(f"Nenhum recorde registrado ainda no modo {chave_m.capitalize()}.")
+                    else:
+                        for idx, item in enumerate(lista_m):
+                            classe_tier = f"podium-{idx + 1}" if idx < 3 else ""
+                            pos = medalhas[idx] if idx < len(medalhas) else f"{idx + 1}º"
+                            nome_r = item.get("nome", "Jogador")
+                            pts_r = item.get("pontos", 0)
+                            fase_r = item.get("fase", 1)
+                            data_r = item.get("data", "")
+
+                            st.html(
+                                f"""
+                                <div class="podium-row {classe_tier}">
+                                    <div>
+                                        <div style="font-size: 1.05rem;">{pos} <b>{nome_r}</b></div>
+                                        <div style="font-size: 0.8rem; opacity: 0.8;">Fase {fase_r} • {data_r}</div>
+                                    </div>
+                                    <div class="podium-pts">{pts_r} pts</div>
+                                </div>
+                                """
+                            )
 
 
 # ==============================================================================
