@@ -47,7 +47,6 @@ jobs:
                       "data": data
                   })
 
-          # Ordena do maior para o menor ponto
           validos.sort(key=lambda x: (-x["pontos"], -x["fase"], x["data"]))
 
           resultado_final = []
