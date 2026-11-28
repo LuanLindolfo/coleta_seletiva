@@ -1,4 +1,5 @@
 import base64
+from collections import deque
 import io
 import json
 import mimetypes
@@ -167,7 +168,7 @@ if "save_score" in st.query_params:
 
 
 # ==============================================================================
-# RECORTE AUTOMÁTICO DAS SPRITE SHEETS E CONVERSÃO PARA DATA URI (BASE64)
+# RECORTE AUTOMÁTICO DAS SPRITE SHEETS E REMOÇÃO DE FUNDO XADREZ/BRANCO
 # ==============================================================================
 def _pil_para_data_uri(img: Image.Image, formato: str = "PNG") -> str:
     buf = io.BytesIO()
@@ -182,17 +183,46 @@ def _pil_para_data_uri(img: Image.Image, formato: str = "PNG") -> str:
     return f"data:{mime};base64,{b64}"
 
 
-def _remover_fundo_branco(img: Image.Image, tolerancia: int = 242) -> Image.Image:
-    """Transforma pixels brancos/quase-brancos do fundo em transparentes."""
+def _remover_fundo_xadrez_bordas(img: Image.Image) -> Image.Image:
+    """
+    Remove fundo branco e quadriculado cinza/branco falso (checkerboard)
+    usando flood-fill apenas a partir das bordas externas, preservando
+    nuvens, olhos e textos brancos no interior da arte.
+    """
     rgba = img.convert("RGBA")
-    dados = rgba.getdata()
-    novos_pixels = []
-    for r, g, b, a in dados:
-        if r >= tolerancia and g >= tolerancia and b >= tolerancia:
-            novos_pixels.append((255, 255, 255, 0))
-        else:
-            novos_pixels.append((r, g, b, a))
-    rgba.putdata(novos_pixels)
+    w, h = rgba.size
+    pixels = rgba.load()
+    visitado = [[False] * w for _ in range(h)]
+    fila = deque()
+
+    def eh_pixel_fundo(r, g, b, a):
+        if a < 20:
+            return True
+        # Pixels neutros (cinza claro ou branco do quadriculado: R ≈ G ≈ B)
+        if max(r, g, b) - min(r, g, b) <= 18 and min(r, g, b) >= 185:
+            return True
+        return False
+
+    for x in range(w):
+        for y in (0, h - 1):
+            if eh_pixel_fundo(*pixels[x, y]):
+                visitado[y][x] = True
+                fila.append((x, y))
+    for y in range(h):
+        for x in (0, w - 1):
+            if not visitado[y][x] and eh_pixel_fundo(*pixels[x, y]):
+                visitado[y][x] = True
+                fila.append((x, y))
+
+    while fila:
+        cx, cy = fila.popleft()
+        pixels[cx, cy] = (255, 255, 255, 0)
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if 0 <= nx < w and 0 <= ny < h and not visitado[ny][nx]:
+                if eh_pixel_fundo(*pixels[nx, ny]):
+                    visitado[ny][nx] = True
+                    fila.append((nx, ny))
+
     bbox = rgba.getbbox()
     return rgba.crop(bbox) if bbox else rgba
 
@@ -211,7 +241,7 @@ def _recortar_relativo(
     box = (int(w * x1), int(h * y1), int(w * x2), int(h * y2))
     recorte = img.crop(box)
     if transparente:
-        recorte = _remover_fundo_branco(recorte)
+        recorte = _remover_fundo_xadrez_bordas(recorte)
     elif aparar_borda:
         bbox = recorte.convert("RGBA").getbbox()
         if bbox:
@@ -259,28 +289,31 @@ def carregar_e_recortar_dependencias():
     def abrir_img(nome):
         p = os.path.join(PASTA_ASSETS, nome)
         if not os.path.exists(p):
-            avisos.append(nome)
             return None
         return Image.open(p).convert("RGBA")
 
-    # 1. Interface Eco Gamer em Português.png (4 telas + botão Pressione ESPAÇO)
-    img_ui = abrir_img("Interface Eco Gamer em Português.png")
+    # 1. Interface Eco Gamer em Português (4 telas + botão Pressione ESPAÇO)
+    img_ui = abrir_img("Interface Eco Gamer em Português_2.png") or abrir_img(
+        "Interface Eco Gamer em Português.png"
+    )
     if img_ui:
         uris["bg_jogo_1"] = _pil_para_data_uri(
-            _recortar_relativo(img_ui, 0.015, 0.025, 0.490, 0.390, transparente=False), "JPEG"
+            _recortar_relativo(img_ui, 0.012, 0.020, 0.492, 0.395, transparente=True), "PNG"
         )
         uris["bg_jogo_2"] = _pil_para_data_uri(
-            _recortar_relativo(img_ui, 0.506, 0.015, 0.985, 0.388, transparente=False), "JPEG"
+            _recortar_relativo(img_ui, 0.504, 0.012, 0.988, 0.392, transparente=True), "PNG"
         )
         uris["bg_fim"] = _pil_para_data_uri(
-            _recortar_relativo(img_ui, 0.015, 0.402, 0.488, 0.790, transparente=False), "JPEG"
+            _recortar_relativo(img_ui, 0.012, 0.400, 0.492, 0.795, transparente=True), "PNG"
         )
         uris["bg_vitoria"] = _pil_para_data_uri(
-            _recortar_relativo(img_ui, 0.508, 0.402, 0.985, 0.790, transparente=False), "JPEG"
+            _recortar_relativo(img_ui, 0.504, 0.400, 0.988, 0.795, transparente=True), "PNG"
         )
         uris["botao_espaco"] = _pil_para_data_uri(
-            _recortar_relativo(img_ui, 0.295, 0.805, 0.705, 0.965, transparente=False, aparar_borda=True)
+            _recortar_relativo(img_ui, 0.290, 0.800, 0.710, 0.970, transparente=True), "PNG"
         )
+    else:
+        avisos.append("Interface Eco Gamer em Português.png")
 
     # 2. Lixeiras Coloridas para Reciclagem.png (5 lixeiras lado a lado)
     img_lix = abrir_img("Lixeiras Coloridas para Reciclagem.png")
@@ -289,6 +322,8 @@ def carregar_e_recortar_dependencias():
         for x1, x2 in faixas_x:
             rec = _recortar_relativo(img_lix, x1, 0.10, x2, 0.88, transparente=True)
             uris["lixeira"].append(_pil_para_data_uri(rec))
+    else:
+        avisos.append("Lixeiras Coloridas para Reciclagem.png")
 
     # 3. Ícones Coloridos de Reciclagem.png (6 na linha superior + 4 na inferior)
     img_itens = abrir_img("Ícones Coloridos de Reciclagem.png")
@@ -308,6 +343,8 @@ def carregar_e_recortar_dependencias():
         for x1, y1, x2, y2 in coords_itens:
             rec = _recortar_relativo(img_itens, x1, y1, x2, y2, transparente=True)
             uris["lixo"].append(_pil_para_data_uri(rec))
+    else:
+        avisos.append("Ícones Coloridos de Reciclagem.png")
 
     # 4. Conjunto de power-ups cartunescos para jogo.png (4 em cima + 3 embaixo)
     img_pw = abrir_img("Conjunto de power-ups cartunescos para jogo.png")
@@ -324,11 +361,15 @@ def carregar_e_recortar_dependencias():
         for chave, (x1, y1, x2, y2) in mapa_pw.items():
             rec = _recortar_relativo(img_pw, x1, y1, x2, y2, transparente=True)
             uris["extras"][chave] = _pil_para_data_uri(rec)
+    else:
+        avisos.append("Conjunto de power-ups cartunescos para jogo.png")
 
     # 5. Barril Tóxico com Slime Neon.png
     img_barril = abrir_img("Barril Tóxico com Slime Neon.png")
     if img_barril:
-        uris["barril_toxico"] = _pil_para_data_uri(_remover_fundo_branco(img_barril))
+        uris["barril_toxico"] = _pil_para_data_uri(_remover_fundo_xadrez_bordas(img_barril))
+    else:
+        avisos.append("Barril Tóxico com Slime Neon.png")
 
     # 6. Banners Gamificados de Reciclagem.png (5 banners de ERRO)
     img_err = abrir_img("Banners Gamificados de Reciclagem.png")
@@ -343,6 +384,8 @@ def carregar_e_recortar_dependencias():
         for x1, y1, x2, y2 in coords_banners:
             rec = _recortar_relativo(img_err, x1, y1, x2, y2, transparente=True)
             uris["banners_erro"].append(_pil_para_data_uri(rec))
+    else:
+        avisos.append("Banners Gamificados de Reciclagem.png")
 
     # 7. Banners Coloridos da Reciclagem.png (5 banners de DICA tecla 1-5)
     img_dica = abrir_img("Banners Coloridos da Reciclagem.png")
@@ -357,8 +400,10 @@ def carregar_e_recortar_dependencias():
         for x1, y1, x2, y2 in coords_dicas:
             rec = _recortar_relativo(img_dica, x1, y1, x2, y2, transparente=True)
             uris["banners_dica"].append(_pil_para_data_uri(rec))
+    else:
+        avisos.append("Banners Coloridos da Reciclagem.png")
 
-    # 8. Turma Eco_ Evolução e Amigos.png (7 mascotes para badges/enciclopédia)
+    # 8. Turma Eco_ Evolução e Amigos.png (7 mascotes para enciclopédia)
     img_turma = abrir_img("Turma Eco_ Evolução e Amigos.png")
     if img_turma:
         coords_mascotes = [
@@ -373,6 +418,8 @@ def carregar_e_recortar_dependencias():
         for x1, y1, x2, y2 in coords_mascotes:
             rec = _recortar_relativo(img_turma, x1, y1, x2, y2, transparente=True)
             uris["mascotes"].append(_pil_para_data_uri(rec))
+    else:
+        avisos.append("Turma Eco_ Evolução e Amigos.png")
 
     return uris, avisos
 
@@ -633,6 +680,23 @@ st.html(
         font-size: 1.2rem;
         margin-top: 0;
         margin-bottom: 8px;
+      }
+      .mascote-strip {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+        background: #FFFFFF;
+        border: var(--border-ink);
+        border-radius: 22px;
+        padding: 16px;
+        margin-top: 18px;
+        box-shadow: 0 6px 0 var(--ink);
+      }
+      .mascote-strip img {
+        height: 110px;
+        width: auto;
+        object-fit: contain;
       }
     </style>
 
@@ -1008,7 +1072,6 @@ with aba_jogar:
                 5: { nome: 'ORGÂNICO', cor: '#92400E', idx: 4 }
               };
 
-              // Itens recicláveis recortados
               const ITENS_NORMAIS = [
                 { tipo: 1, nome: 'Jornal', sprite: imgs.lixo[0] },
                 { tipo: 1, nome: 'Papelão', sprite: imgs.lixo[1] },
@@ -1023,7 +1086,6 @@ with aba_jogar:
                 { tipo: 5, nome: 'Pizza Suja (+2)', sprite: imgs.extras.pizza, bonus: 2 }
               ];
 
-              // Power-ups e obstáculo recortados
               const ITENS_ESPECIAIS = [
                 { tipo: 0, nome: 'Coringa ♻️', sprite: imgs.extras.coringa, especial: 'coringa' },
                 { tipo: 0, nome: 'Vida +1 ❤️', sprite: imgs.extras.vida, especial: 'vida' },
@@ -1083,7 +1145,6 @@ with aba_jogar:
                 maxCombo: 0,
                 acertos: 0,
                 tempoRestante: 60,
-                // Efeitos ativos
                 imaTimer: 0,
                 freezeTimer: 0,
                 escudoAtivo: false,
@@ -1204,7 +1265,6 @@ with aba_jogar:
               }
 
               function desenharCenario() {
-                // Alterna entre os dois cenários recortados conforme a pontuação sobe
                 const bg = state.pontos >= 150 ? imgs.bg2 : imgs.bg1;
                 if (bg && bg.complete && bg.naturalWidth > 0) {
                   ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
@@ -1213,7 +1273,6 @@ with aba_jogar:
                   ctx.fillRect(0, 0, canvas.width, canvas.height);
                 }
 
-                // Efeito visual suave de Freeze (congelamento)
                 if (state.freezeTimer > 0) {
                   ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
                   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1233,7 +1292,6 @@ with aba_jogar:
                 ctx.scale(bounceScaleX, bounceScaleY);
                 ctx.translate(0, -40);
 
-                // Aura do Escudo Ambiental
                 if (state.escudoAtivo) {
                   ctx.strokeStyle = '#38BDF8';
                   ctx.lineWidth = 4;
@@ -1242,7 +1300,6 @@ with aba_jogar:
                   ctx.stroke();
                 }
 
-                // Aura do Ímã Seletivo
                 if (state.imaTimer > 0) {
                   ctx.strokeStyle = '#FACC15';
                   ctx.lineWidth = 3;
@@ -1253,7 +1310,6 @@ with aba_jogar:
                   ctx.setLineDash([]);
                 }
 
-                // Sombra
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
                 ctx.beginPath();
                 ctx.ellipse(0, 48, 38, 8, 0, 0, Math.PI * 2);
@@ -1281,7 +1337,6 @@ with aba_jogar:
                 }
                 ctx.restore();
 
-                // Etiqueta de nome abaixo do item
                 ctx.save();
                 ctx.font = '800 10.5px Nunito, sans-serif';
                 const w = ctx.measureText(item.nome).width + 12;
@@ -1300,7 +1355,6 @@ with aba_jogar:
 
               function desenharHUD() {
                 ctx.save();
-                // Pontuação
                 ctx.fillStyle = '#FFFFFF';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 3;
@@ -1314,7 +1368,6 @@ with aba_jogar:
                 ctx.textBaseline = 'middle';
                 ctx.fillText(`⭐ ${state.pontos} pts`, 26, 29);
 
-                // Vidas / Tempo e Combo
                 roundRectPath(166, 12, 165, 34, 17);
                 ctx.fill();
                 ctx.stroke();
@@ -1328,7 +1381,6 @@ with aba_jogar:
                   ctx.fillText(state.combo >= 2 ? `${coracoes}  🔥${state.combo}x` : coracoes, 248, 29);
                 }
 
-                // Indicadores de Power-ups ativos no canto superior direito
                 let badgeX = canvas.width - 14;
                 if (state.imaTimer > 0) {
                   const txt = `🧲 ${Math.ceil(state.imaTimer)}s`;
@@ -1360,7 +1412,6 @@ with aba_jogar:
                   ctx.fillText(txt, badgeX - 41, 28);
                 }
 
-                // Banner educativo de ERRO ou DICA recortado
                 if (state.bannerErroTimer > 0 && state.bannerErroIdx >= 0) {
                   const bErr = imgs.bannersErro[state.bannerErroIdx];
                   if (bErr && bErr.complete && bErr.naturalWidth > 0) {
@@ -1379,21 +1430,18 @@ with aba_jogar:
               function desenharOverlayInicialOuFim() {
                 ctx.save();
                 if (!state.gameOver) {
-                  // Tela Inicial ilustrada (tela_início.jpg)
                   if (imgs.telaInicio && imgs.telaInicio.complete && imgs.telaInicio.naturalWidth > 0) {
                     ctx.drawImage(imgs.telaInicio, 0, 0, canvas.width, canvas.height);
                     ctx.restore();
                     return;
                   }
                 } else {
-                  // Tela de Vitória ou Fim de Jogo recortada
                   const telaFim = state.vitoria ? imgs.bgVitoria : imgs.bgFim;
                   if (telaFim && telaFim.complete && telaFim.naturalWidth > 0) {
                     ctx.drawImage(telaFim, 0, 0, canvas.width, canvas.height);
                   }
                 }
 
-                // Placar final + Botão recortado "Pressione ESPAÇO para começar"
                 ctx.fillStyle = 'rgba(254, 252, 232, 0.94)';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 3.5;
@@ -1497,7 +1545,6 @@ with aba_jogar:
                   item.y += item.vy * fatorVelocidade * dt;
                   item.rot += item.vrot * dt;
 
-                  // Efeito Ímã: puxa itens da cor selecionada (ou power-ups) para a lixeira
                   if (state.imaTimer > 0 && item.especial !== 'toxico') {
                     if (item.tipo === state.tipoAtivo || item.especial) {
                       item.x += (state.playerX - item.x) * Math.min(1, dt * 6.5);
@@ -1557,7 +1604,6 @@ with aba_jogar:
                     continue;
                   }
 
-                  // Caiu no chão
                   if (item.y > 375) {
                     if (!item.especial) {
                       aplicarDano(item.x, 'Caiu no chão!', item.tipo);
@@ -1813,3 +1859,9 @@ with aba_guia:
             </div>
             """
         )
+
+    if assets_uri.get("mascotes"):
+        imgs_html = "".join(
+            f'<img src="{uri}" alt="Mascote EcoGuia" />' for uri in assets_uri["mascotes"] if uri
+        )
+        st.html(f'<div class="mascote-strip">{imgs_html}</div>')
