@@ -6,6 +6,7 @@ import urllib.request
 import urllib.error
 from datetime import datetime
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(
     page_title="♻️ Coleta Seletiva Pro",
@@ -74,8 +75,8 @@ def salvar_pontuacao_github(nome: str, pontos: int, fase: int, modo: str):
     if modo not in modos_validos:
         modo = "campanha"
 
-    limite_pts = 40 if modo == "campanha" else 999
-    if not (0 <= pontos <= limite_pts and 1 <= fase <= 5):
+    # Limite ajustado para suportar a nova pontuação (10+ pts por acerto)
+    if not (0 <= pontos <= 99999 and 1 <= fase <= 5):
         return False, "Pontuação fora dos limites permitidos."
 
     nome_limpo = (nome or "Jogador").strip()[:20] or "Jogador"
@@ -165,314 +166,355 @@ if "save_score" in st.query_params:
 
 
 # ==============================================================================
-# DESIGN SYSTEM GAMIFICADO (CSS COM ESCOPO .st-key-* + AUGMENTED-UI + ARCADE)
+# DESIGN SYSTEM NEO-CARTOON / PLAYFUL UI (BLOCO 3 + BLOCO 2)
 # ==============================================================================
 st.html(
     """
-    <link rel="stylesheet" href="https://unpkg.com/augmented-ui@2/augmented-ui.min.css">
+    <!-- Fontes do EcoGuia (Fredoka para títulos/botões e Nunito para textos) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700&display=swap');
+      /* ==========================================================================
+         DESIGN TOKENS — NEO-CARTOON / PLAYFUL UI (STREAMLIT ECOGUIA)
+         ========================================================================== */
+      :root {
+        --ink: #1E293B;
+        --border-ink: 3px solid #1E293B;
+        --border-ink-thick: 4px solid #1E293B;
+        --gloss-top: inset 0 4px 0 rgba(255, 255, 255, 0.42);
+        --gloss-subtle: inset 0 3px 0 rgba(255, 255, 255, 0.65);
 
-    :root {
-        --eco-bg-deep: #09130e;
-        --eco-bg-mid: #102419;
-        --eco-neon: #4ade80;
-        --eco-cyan: #22d3ee;
-        --eco-gold: #fbbf24;
-        --eco-silver: #cbd5e1;
-        --eco-bronze: #d97706;
-    }
+        --sky-soft: #E0F2FE;
+        --sky-mid: #BAE6FD;
+        --cream-soft: #FEFCE8;
 
-    /* Fundo com grade sutil estilo HUD Eco-Tech */
-    .stApp {
-        background-color: var(--eco-bg-deep);
+        --eco-green: #22C55E;
+        --eco-green-dark: #15803D;
+        --eco-blue: #2563EB;
+        --eco-red: #EF4444;
+        --eco-yellow: #FACC15;
+        --eco-brown: #92400E;
+      }
+
+      /* Fundo principal do Streamlit (Céu diurno com padrão suave de bolinhas) */
+      .stApp {
+        background-color: var(--sky-soft);
         background-image:
-            radial-gradient(circle at 20% 15%, rgba(34, 197, 94, 0.14), transparent 45%),
-            radial-gradient(circle at 85% 80%, rgba(34, 211, 238, 0.10), transparent 45%),
-            linear-gradient(rgba(74, 222, 128, 0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(74, 222, 128, 0.03) 1px, transparent 1px);
-        background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
-        color: #f0fdf4;
-        font-family: 'Inter', sans-serif;
-    }
+          linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 35%, #FEFCE8 100%),
+          radial-gradient(rgba(30, 41, 59, 0.06) 1.5px, transparent 1.5px);
+        background-size: 100% 100%, 24px 24px;
+        color: var(--ink);
+        font-family: 'Nunito', sans-serif;
+      }
 
-    /* Reduz padding superior excessivo do Streamlit */
-    .block-container {
+      .block-container {
         padding-top: 1.4rem !important;
-        padding-bottom: 2rem !important;
-    }
+        padding-bottom: 2.2rem !important;
+      }
 
-    /* Cabeçalho HUD com recortes chanfrados (augmented-ui) */
-    .hud-header {
-        --aug-border-bg: linear-gradient(90deg, #22c55e, #22d3ee, #22c55e);
-        --aug-border-all: 2px;
-        --aug-inlay-bg: rgba(12, 26, 19, 0.92);
-        --aug-inlay-all: 3px;
-        padding: 16px 24px;
-        margin-bottom: 14px;
+      /* ==========================================================================
+         1. CABEÇALHO HUD (ESTILO STICKER VERDE VIBRANTE)
+         ========================================================================== */
+      .hud-header {
+        width: 100%;
+        max-width: 680px;
+        margin: 0 auto 12px auto;
+        background: var(--eco-green);
+        border: var(--border-ink-thick);
+        border-radius: 24px;
+        padding: 14px 18px;
         text-align: center;
-        filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
-    }
+        box-shadow: 0 7px 0 var(--ink), var(--gloss-top);
+        box-sizing: border-box;
+      }
 
-    .hud-header h1 {
-        font-family: 'Chakra Petch', sans-serif;
+      .hud-header h1 {
+        font-family: 'Fredoka', sans-serif;
         font-weight: 700;
-        letter-spacing: 1px;
+        letter-spacing: 0.4px;
+        margin: 0 0 10px 0;
+        font-size: clamp(18px, 3.6vw, 24px);
+        color: #FFFFFF;
+        text-shadow:
+          -2px -2px 0 #1E293B,
+           2px -2px 0 #1E293B,
+          -2px  2px 0 #1E293B,
+           2px  2px 0 #1E293B,
+           0px  3.5px 0 #1E293B;
+      }
+
+      .hud-header p {
+        display: inline-block;
         margin: 0;
-        font-size: 1.85rem;
-        background: linear-gradient(90deg, #86efac, #fde047);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
+        background: var(--cream-soft);
+        color: var(--ink);
+        border: var(--border-ink);
+        border-radius: 16px;
+        padding: 7px 14px;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1.6;
+        box-shadow: 0 4px 0 var(--ink);
+      }
 
-    .hud-header p {
-        margin: 6px 0 0 0;
-        color: #bbf7d0;
-        font-size: 0.88rem;
-    }
+      .kbd-tag {
+        display: inline-block;
+        background: var(--eco-yellow);
+        border: 2px solid var(--ink);
+        border-radius: 7px;
+        padding: 0 6px;
+        font-family: 'Fredoka', sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.35;
+        color: var(--ink);
+        box-shadow: 0 2px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+        vertical-align: baseline;
+      }
 
-    .kbd-tag {
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(134, 239, 172, 0.35);
-        border-radius: 5px;
-        padding: 1px 6px;
-        font-family: 'Chakra Petch', sans-serif;
-        font-size: 0.8rem;
-        color: #fef08a;
-    }
-
-    /* Legenda das 5 Lixeiras com visual de Cartucho / Tecla Arcade */
-    .bin-legend-grid {
+      /* ==========================================================================
+         2. GRADE DAS 5 LIXEIRAS (PADRÃO CONAMA)
+         ========================================================================== */
+      .bin-legend-grid {
+        width: 100%;
+        max-width: 680px;
+        margin: 0 auto 14px auto;
         display: grid;
         grid-template-columns: repeat(5, 1fr);
-        gap: 10px;
-        margin-bottom: 14px;
-    }
+        gap: 8px;
+        box-sizing: border-box;
+      }
 
-    .bin-pill {
-        font-family: 'Chakra Petch', sans-serif;
+      .bin-pill {
+        font-family: 'Fredoka', sans-serif;
         font-weight: 700;
-        font-size: 0.86rem;
-        letter-spacing: 0.5px;
+        font-size: 13px;
+        letter-spacing: 0.4px;
         text-align: center;
-        padding: 8px 6px;
-        border-radius: 8px;
-        color: #ffffff;
+        padding: 7px 6px;
+        border: var(--border-ink);
+        border-radius: 999px;
+        color: #FFFFFF;
+        white-space: nowrap;
         text-transform: uppercase;
-        transition: transform 0.15s ease;
-    }
+        box-shadow: 0 4px 0 var(--ink), var(--gloss-top);
+        text-shadow:
+          -1.5px -1.5px 0 #1E293B,
+           1.5px -1.5px 0 #1E293B,
+          -1.5px  1.5px 0 #1E293B,
+           1.5px  1.5px 0 #1E293B,
+           0px    2px   0 #1E293B;
+        transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
 
-    .bin-pill:hover { transform: translateY(-2px); }
-    .bin-1 { background: #1d4ed8; box-shadow: 0 4px 0 #1e3a8a; }
-    .bin-2 { background: #dc2626; box-shadow: 0 4px 0 #7f1d1d; }
-    .bin-3 { background: #15803d; box-shadow: 0 4px 0 #14532d; }
-    .bin-4 { background: #eab308; color: #18181b; box-shadow: 0 4px 0 #854d0e; }
-    .bin-5 { background: #6d4c41; box-shadow: 0 4px 0 #3e2723; }
+      .bin-pill:hover {
+        transform: translateY(-2px) scale(1.03);
+      }
 
-    /* Container nativo do Pódio estilizado via .st-key-ranking_panel */
-    .st-key-ranking_panel {
-        background: linear-gradient(165deg, rgba(16, 36, 25, 0.92), rgba(9, 19, 14, 0.96));
-        border: 1px solid rgba(74, 222, 128, 0.35);
-        border-radius: 16px;
+      .bin-1 { background: var(--eco-blue); }
+      .bin-2 { background: var(--eco-red); }
+      .bin-3 { background: var(--eco-green); }
+      .bin-4 { background: var(--eco-yellow); }
+      .bin-5 { background: var(--eco-brown); }
+
+      @media (max-width: 520px) {
+        .bin-legend-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .bin-4 {
+          grid-column: span 1;
+        }
+        .bin-5 {
+          grid-column: span 2;
+        }
+      }
+
+      /* ==========================================================================
+         3. PAINEL DE RANKING & CONTROLES STREAMLIT
+         ========================================================================== */
+      .st-key-ranking_panel {
+        background: var(--cream-soft);
+        border: var(--border-ink-thick);
+        border-radius: 24px;
         padding: 18px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 20px rgba(74, 222, 128, 0.06);
-        backdrop-filter: blur(10px);
-    }
+        box-shadow: 0 8px 0 var(--ink), var(--gloss-subtle);
+      }
 
-    /* Botão Atualizar nativo estilizado via key */
-    .st-key-btn_refresh_rank button {
-        font-family: 'Chakra Petch', sans-serif;
-        font-weight: 700;
-        background: rgba(34, 197, 94, 0.16);
-        border: 1px solid rgba(74, 222, 128, 0.5);
-        color: #86efac;
-        border-radius: 8px;
-        transition: all 0.15s ease;
-    }
-    .st-key-btn_refresh_rank button:hover {
-        background: rgba(34, 197, 94, 0.3);
-        border-color: #4ade80;
-        color: #ffffff;
-    }
+      .st-key-ranking_panel h2,
+      .st-key-ranking_panel h3,
+      .st-key-ranking_panel p,
+      .st-key-ranking_panel label {
+        color: var(--ink) !important;
+        font-family: 'Fredoka', sans-serif !important;
+      }
 
-    /* Inputs de Apelido e Modo via .st-key-* */
-    .st-key-input_apelido input,
-    .st-key-select_modo div[data-baseweb="select"] > div {
-        background-color: rgba(15, 32, 23, 0.9) !important;
-        border: 1px solid rgba(74, 222, 128, 0.35) !important;
-        border-radius: 10px !important;
-        color: #f0fdf4 !important;
-        font-family: 'Chakra Petch', sans-serif !important;
-    }
+      /* Botão de Atualizar Ranking */
+      .st-key-btn_refresh_rank button {
+        font-family: 'Fredoka', sans-serif !important;
+        font-weight: 700 !important;
+        background: var(--eco-green) !important;
+        border: var(--border-ink) !important;
+        color: #FFFFFF !important;
+        text-shadow: 0 1.5px 0 var(--ink) !important;
+        border-radius: 999px !important;
+        box-shadow: 0 4px 0 var(--ink), var(--gloss-top) !important;
+        transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease !important;
+      }
 
-    /* Cards do Top 5 (Estilo Trophy UI + Tiers Metálicos) */
-    .podium-row {
+      .st-key-btn_refresh_rank button:hover {
+        transform: translateY(-2px) scale(1.03) !important;
+        filter: brightness(1.05) !important;
+      }
+
+      .st-key-btn_refresh_rank button:active {
+        transform: translateY(2px) !important;
+        box-shadow: 0 1px 0 var(--ink) !important;
+      }
+
+      /* Campos de Input (Apelido) e Select (Modo de Jogo) */
+      .st-key-input_apelido input,
+      .st-key-select_modo div[data-baseweb="select"] > div {
+        background-color: #FFFFFF !important;
+        border: var(--border-ink) !important;
+        border-radius: 14px !important;
+        color: var(--ink) !important;
+        font-family: 'Nunito', sans-serif !important;
+        font-weight: 800 !important;
+        box-shadow: 0 4px 0 var(--ink) !important;
+      }
+
+      .st-key-input_apelido input:focus {
+        outline: 3px solid var(--eco-yellow) !important;
+        outline-offset: 1px !important;
+      }
+
+      /* ==========================================================================
+         4. LINHAS DO PÓDIO (MEDALHAS OURO, PRATA E BRONZE)
+         ========================================================================== */
+      .podium-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
         padding: 11px 14px;
-        border-radius: 10px;
-        margin-bottom: 9px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .podium-row:hover {
-        transform: translateX(3px);
-        border-color: rgba(74, 222, 128, 0.45);
-    }
-    .podium-1 {
-        background: linear-gradient(90deg, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0.05));
-        border: 1px solid rgba(251, 191, 36, 0.65);
-        box-shadow: 0 0 15px rgba(251, 191, 36, 0.15);
-    }
-    .podium-2 {
-        background: linear-gradient(90deg, rgba(203, 213, 225, 0.16), rgba(203, 213, 225, 0.04));
-        border: 1px solid rgba(203, 213, 225, 0.45);
-    }
-    .podium-3 {
-        background: linear-gradient(90deg, rgba(217, 119, 6, 0.18), rgba(217, 119, 6, 0.04));
-        border: 1px solid rgba(217, 119, 6, 0.45);
-    }
-    .podium-pts {
-        font-family: 'Chakra Petch', sans-serif;
-        font-weight: 700;
-        font-size: 1.1rem;
-        color: #fde047;
-        background: rgba(0, 0, 0, 0.35);
-        padding: 4px 10px;
-        border-radius: 6px;
-        border: 1px solid rgba(253, 224, 71, 0.25);
-    }
+        border-radius: 16px;
+        margin-bottom: 10px;
+        background: #FFFFFF;
+        border: var(--border-ink);
+        color: var(--ink);
+        font-weight: 800;
+        box-shadow: 0 4px 0 var(--ink);
+        transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
 
-    /* Abas estilizadas */
-    button[data-baseweb="tab"] {
-        font-family: 'Chakra Petch', sans-serif !important;
+      .podium-row:hover {
+        transform: translateX(4px) scale(1.01);
+      }
+
+      .podium-1 {
+        background: linear-gradient(180deg, #FEF08A 0%, #FDE047 100%);
+        border: var(--border-ink);
+        box-shadow: 0 5px 0 var(--ink), var(--gloss-subtle);
+      }
+
+      .podium-2 {
+        background: linear-gradient(180deg, #F1F5F9 0%, #E2E8F0 100%);
+        border: var(--border-ink);
+        box-shadow: 0 4px 0 var(--ink), var(--gloss-subtle);
+      }
+
+      .podium-3 {
+        background: linear-gradient(180deg, #FED7AA 0%, #FDBA74 100%);
+        border: var(--border-ink);
+        box-shadow: 0 4px 0 var(--ink), var(--gloss-subtle);
+      }
+
+      .podium-pts {
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: #FFFFFF;
+        background: var(--eco-blue);
+        padding: 4px 12px;
+        border-radius: 999px;
+        border: 2.5px solid var(--ink);
+        box-shadow: 0 3px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+        text-shadow: 0 1.5px 0 var(--ink);
+      }
+
+      /* ==========================================================================
+         5. ABAS (TABS) DO STREAMLIT & CARDS EDUCATIVOS (WIKI-CARD)
+         ========================================================================== */
+      div[data-baseweb="tab-list"] {
+        gap: 8px !important;
+        border-bottom: none !important;
+      }
+
+      button[data-baseweb="tab"] {
+        font-family: 'Fredoka', sans-serif !important;
         font-weight: 700 !important;
         font-size: 0.98rem !important;
-    }
+        background: #FFFFFF !important;
+        color: var(--ink) !important;
+        border: var(--border-ink) !important;
+        border-radius: 999px !important;
+        padding: 8px 18px !important;
+        box-shadow: 0 4px 0 var(--ink) !important;
+        transition: transform 0.15s ease !important;
+      }
 
-    /* Cards da Enciclopédia */
-    .wiki-card {
-        background: rgba(16, 36, 25, 0.85);
-        border: 1px solid rgba(74, 222, 128, 0.28);
-        border-radius: 12px;
-        padding: 16px;
+      button[data-baseweb="tab"][aria-selected="true"] {
+        background: var(--eco-yellow) !important;
+        color: var(--ink) !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 6px 0 var(--ink), var(--gloss-subtle) !important;
+      }
+
+      .wiki-card {
+        background: #FFFFFF;
+        border: var(--border-ink);
+        border-radius: 22px;
+        padding: 18px;
         height: 100%;
-    }
-    .wiki-card h4 {
-        font-family: 'Chakra Petch', sans-serif;
-        color: #86efac;
-        margin-top: 0;
-    }
-    </style>
-    """
-)
+        color: var(--ink);
+        font-weight: 700;
+        box-shadow: 0 6px 0 var(--ink), var(--gloss-subtle);
+        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
 
-st.html(
-    """
-    <div class="hud-header" data-augmented-ui="tl-clip tr-clip br-clip bl-clip both">
-        <h1>♻️ DESAFIO DA COLETA SELETIVA — EDIÇÃO EVOLUÍDA</h1>
-        <p>
-            📱 <b>Mobile:</b> Arraste e toque nas lixeiras &nbsp;•&nbsp;
-            💻 <b>PC:</b> <span class="kbd-tag">◀ ▶</span> / <span class="kbd-tag">A-D</span> e <span class="kbd-tag">1</span> a <span class="kbd-tag">5</span> &nbsp;•&nbsp;
-            <span class="kbd-tag">P</span> Pausar &nbsp;•&nbsp; <span class="kbd-tag">M</span> Som
-        </p>
+      .wiki-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 9px 0 var(--ink), var(--gloss-subtle);
+      }
+
+      .wiki-card h4 {
+        font-family: 'Fredoka', sans-serif;
+        font-size: 1.2rem;
+        color: var(--eco-green-dark);
+        margin-top: 0;
+        margin-bottom: 8px;
+      }
+    </style>
+
+    <div class="hud-header">
+      <h1>♻️ DESAFIO DA COLETA SELETIVA — EDIÇÃO EVOLUÍDA</h1>
+      <p>
+        📱 <b>Mobile:</b> Arraste e toque nas lixeiras &nbsp;•&nbsp;
+        💻 <b>PC:</b> <span class="kbd-tag">◀ ▶</span> / <span class="kbd-tag">A-D</span> e <span class="kbd-tag">1</span> a <span class="kbd-tag">5</span> &nbsp;•&nbsp;
+        <span class="kbd-tag">P</span> Pausar &nbsp;•&nbsp; <span class="kbd-tag">M</span> Som
+      </p>
     </div>
 
     <div class="bin-legend-grid">
-        <div class="bin-pill bin-1">1 · Papel</div>
-        <div class="bin-pill bin-2">2 · Plástico</div>
-        <div class="bin-pill bin-3">3 · Vidro</div>
-        <div class="bin-pill bin-4">4 · Metal</div>
-        <div class="bin-pill bin-5">5 · Orgânico</div>
+      <div class="bin-pill bin-1">1 · Papel</div>
+      <div class="bin-pill bin-2">2 · Plástico</div>
+      <div class="bin-pill bin-3">3 · Vidro</div>
+      <div class="bin-pill bin-4">4 · Metal</div>
+      <div class="bin-pill bin-5">5 · Orgânico</div>
     </div>
     """
 )
-
-# ==============================================================================
-# CARREGAMENTO DE ASSETS EM BASE64
-# ==============================================================================
-arquivos_em_falta = []
-
-
-def asset_to_data_uri(nome_arquivo):
-    caminho = os.path.join(PASTA_ASSETS, nome_arquivo)
-    if not os.path.exists(caminho):
-        arquivos_em_falta.append(nome_arquivo)
-        return ""
-    mime, _ = mimetypes.guess_type(caminho)
-    if nome_arquivo.lower().endswith(".svg"):
-        mime = "image/svg+xml"
-    elif nome_arquivo.lower().endswith(".png"):
-        mime = "image/png"
-    elif nome_arquivo.lower().endswith(".wav"):
-        mime = "audio/wav"
-    elif not mime:
-        mime = "application/octet-stream"
-
-    with open(caminho, "rb") as f:
-        b64 = base64.b64encode(f.read()).decode("utf-8")
-    return f"data:{mime};base64,{b64}"
-
-
-cenario_jogo_nome = (
-    "693507866d39d7257377845b34fa7426.png"
-    if os.path.exists(os.path.join(PASTA_ASSETS, "693507866d39d7257377845b34fa7426.png"))
-    else "693507866d39d7257377845b34fa7426.jpg"
-)
-
-assets_uri = {
-    "bg_instrucoes": asset_to_data_uri("49c8433626dd2759e7cea2697335b886.svg"),
-    "bg_jogo": asset_to_data_uri(cenario_jogo_nome),
-    "bg_fim": asset_to_data_uri("1c3010490bfc4f7d96f7f1756c21f9de.svg"),
-    "bg_vitoria": asset_to_data_uri("7e15832ed1b37bd73d3418030b27bc8e.svg"),
-    "botao_iniciar": asset_to_data_uri("83289741ad14f2292187479156d68b15.svg"),
-    "lixeira": [
-        asset_to_data_uri("e0abe584a75ba6c8c5dbff995d9be90a.svg"),
-        asset_to_data_uri("4bfcb0e25246a5ac747ae14778b9e751.svg"),
-        asset_to_data_uri("d610b30c19b7e082ed98d0597592531b.svg"),
-        asset_to_data_uri("d388958fbb03f3ac73d464126f2b11f8.svg"),
-        asset_to_data_uri("506b5e3fb9f22601584dd04468c217c7.svg"),
-    ],
-    "lixo": [
-        asset_to_data_uri("750b6d248d55e43f035febc2ee61b693.svg"),
-        asset_to_data_uri("b2946c689f98c56cc2ada16de60018b6.svg"),
-        asset_to_data_uri("b5ac32ca01d749ce3b57e19b1ebcf8b0.svg"),
-        asset_to_data_uri("9e6a1febff68f2f7427c406b27a378c8.svg"),
-        asset_to_data_uri("d08c060f34f414e5d4274a1fe74c57c3.svg"),
-        asset_to_data_uri("a380e70730f191243ddb989d1be972ea.svg"),
-        asset_to_data_uri("c4f8588495bad0fb9cf808597db39fc3.svg"),
-        asset_to_data_uri("e78af7aec183657375aff54ad57fefa9.svg"),
-        asset_to_data_uri("80a6400b5fd9929c929a52b0aba67957.svg"),
-        asset_to_data_uri("b8b976c0e35ef9fe7d816751c09aabc5.svg"),
-    ],
-    "dica": [
-        asset_to_data_uri("943525abb609ad165c88c55dd37bc555.svg"),
-        asset_to_data_uri("561f2c58021e4ec10b58f009ef391431.svg"),
-        asset_to_data_uri("77c71fc36e7f8d5e6f9b239f1aa6ef0a.svg"),
-        asset_to_data_uri("7f683ab17ac6b7aac94b7af86074fbaa.svg"),
-        asset_to_data_uri("a7b7b55ac7696e64f8dfcd5102922329.svg"),
-    ],
-    "extras": {
-        "coringa": asset_to_data_uri("coringa.png"),
-        "vida": asset_to_data_uri("kit_restauracao.png"),
-        "ima": asset_to_data_uri("ima_seletivo.png"),
-        "escudo": asset_to_data_uri("escudo_ambiental.png"),
-        "freeze": asset_to_data_uri("eco_freeze.png"),
-        "pizza": asset_to_data_uri("caixa_pizza_realista.png"),
-        "saco": asset_to_data_uri("saco_reciclagem.png"),
-    },
-    "som_acerto": asset_to_data_uri("cfc50a412483f6aadb83adeff596052e.wav"),
-    "som_erro": asset_to_data_uri("768bd6a764ab62a6a6764e4147c3e615.wav"),
-    "som_fim": asset_to_data_uri("e3635ab50a93193e53cd16f047446add.wav"),
-    "som_vitoria": asset_to_data_uri("b8251bb11c300af3582aba1239082d41.wav"),
-}
-
-if not os.path.isdir(PASTA_ASSETS):
-    st.error(f"Pasta 'dependencias' não encontrada em: {PASTA_ASSETS}")
-elif arquivos_em_falta:
-    st.warning(f"Arquivos ausentes ({len(arquivos_em_falta)}): " + ", ".join(arquivos_em_falta))
 
 
 # ==============================================================================
@@ -497,7 +539,7 @@ with aba_jogar:
             modo_label = st.selectbox(
                 "🕹️ Modo de Jogo:",
                 [
-                    "🚩 Campanha (5 Fases · 40 pts)",
+                    "🚩 Campanha (5 Fases)",
                     "♾️ Infinito (Arcade)",
                     "⏱️ Contra o Relógio (60s)",
                 ],
@@ -511,716 +553,1096 @@ with aba_jogar:
             else ("infinito" if "Infinito" in modo_label else "tempo")
         )
 
+        # BLOCO 1: HTML DO JOGO ECOGUIA ARCADE
         html_template = """
         <!DOCTYPE html>
-        <html>
+        <html lang="pt-BR">
         <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-        <link rel="stylesheet" href="https://unpkg.com/augmented-ui@2/augmented-ui.min.css">
-        <style>
-          @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@500;700&display=swap');
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+          <title>EcoGuia Arcade — Coleta Seletiva</title>
 
-          * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-          }
-          body {
-            margin: 0;
-            padding: 4px;
-            background: transparent;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            font-family: 'Inter', sans-serif;
-            touch-action: manipulation;
-            overflow: hidden;
-          }
-          .game-wrapper {
-            position: relative;
-            width: 100%;
-            max-width: 680px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-          }
-          /* Moldura Sci-Fi ao redor do Canvas (augmented-ui) */
-          .canvas-frame {
-            width: 100%;
-            --aug-border-bg: linear-gradient(135deg, #4ade80, #22d3ee);
-            --aug-border-all: 2px;
-            --aug-inlay-bg: #102016;
-            --aug-inlay-all: 2px;
-            padding: 4px;
-            filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55));
-          }
-          canvas {
-            width: 100%;
-            height: auto;
-            aspect-ratio: 4 / 3;
-            background: #1b2a1e;
-            outline: none;
-            touch-action: none;
-            display: block;
-          }
-          #banner-status-podio {
-            display: none;
-            position: absolute;
-            bottom: 130px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(10, 24, 16, 0.96);
-            color: #fde047;
-            font-family: 'Chakra Petch', sans-serif;
-            font-weight: 700;
-            font-size: 13px;
-            padding: 10px 18px;
-            border-radius: 10px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.75);
-            border: 2px solid #4ade80;
-            z-index: 20;
-            white-space: nowrap;
-          }
+          <!-- Google Fonts: Fredoka (títulos/botões) e Nunito (textos) -->
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
 
-          /* Botões de Lixeira com Peso Físico Arcade (inspirado em RPGUI / NES.css) */
-          .lixeiras-touch {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
-            width: 100%;
-            margin-top: 12px;
-          }
-          .btn-lixeira {
-            border: 2px solid rgba(255,255,255,0.18);
-            border-radius: 10px;
-            padding: 11px 2px;
-            font-family: 'Chakra Petch', sans-serif;
-            font-weight: 700;
-            font-size: 13px;
-            letter-spacing: 0.4px;
-            color: #fff;
-            cursor: pointer;
-            transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease;
-            text-align: center;
-          }
-          .b1 { background: #1d4ed8; box-shadow: 0 4px 0 #1e3a8a; }
-          .b2 { background: #dc2626; box-shadow: 0 4px 0 #7f1d1d; }
-          .b3 { background: #15803d; box-shadow: 0 4px 0 #14532d; }
-          .b4 { background: #eab308; color: #18181b; box-shadow: 0 4px 0 #854d0e; }
-          .b5 { background: #6d4c41; box-shadow: 0 4px 0 #3e2723; }
+          <style>
+            /* ==========================================================================
+               DESIGN TOKENS — NEO-CARTOON / PLAYFUL UI (ECOGUIA)
+               ========================================================================== */
+            :root {
+              --ink: #1E293B;
+              --border-ink: 3px solid #1E293B;
+              --border-ink-thick: 4px solid #1E293B;
+              --gloss-top: inset 0 4px 0 rgba(255, 255, 255, 0.42);
+              --sky-bg: #E0F2FE;
+              --cream-bg: #FEFCE8;
 
-          .btn-lixeira:active {
-            transform: translateY(3px);
-            box-shadow: 0 1px 0 rgba(0,0,0,0.6);
-          }
-          .btn-lixeira.ativa {
-            border-color: #ffffff;
-            transform: translateY(-2px);
-            filter: brightness(1.15);
-            box-shadow: 0 6px 0 rgba(0,0,0,0.55), 0 0 14px rgba(255, 255, 255, 0.55);
-          }
+              --eco-green: #22C55E;
+              --eco-green-dark: #15803D;
+              --eco-blue: #2563EB;
+              --eco-red: #EF4444;
+              --eco-yellow: #FACC15;
+              --eco-brown: #92400E;
+            }
 
-          .barra-inferior {
-            margin-top: 12px;
-            width: 100%;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            color: #bbf7d0;
-          }
-          .acoes {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-          }
-          .btn-mini {
-            background: #14291d;
-            color: #dcfce7;
-            border: 1px solid #4ade80;
-            border-radius: 8px;
-            padding: 6px 12px;
-            font-family: 'Chakra Petch', sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 3px 0 #0a1710;
-            transition: transform 0.08s ease;
-          }
-          .btn-mini:active {
-            transform: translateY(2px);
-            box-shadow: 0 1px 0 #0a1710;
-          }
+            * {
+              box-sizing: border-box;
+              -webkit-tap-highlight-color: transparent;
+              user-select: none;
+            }
 
-          /* Conquistas estilo Trophy UI com animação ao desbloquear */
-          @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 6px rgba(74, 222, 128, 0.35); }
-            50% { box-shadow: 0 0 14px rgba(250, 204, 21, 0.65); }
-          }
-          .badges-strip {
-            margin-top: 10px;
-            width: 100%;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            justify-content: center;
-          }
-          .badge-pill {
-            font-family: 'Chakra Petch', sans-serif;
-            font-size: 11px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(15, 23, 42, 0.65);
-            border: 1px dashed rgba(148, 163, 184, 0.3);
-            color: #94a3b8;
-          }
-          .badge-pill.unlocked {
-            background: linear-gradient(90deg, rgba(22, 101, 52, 0.85), rgba(21, 128, 61, 0.85));
-            border: 1px solid #fde047;
-            color: #fef9c3;
-            font-weight: 700;
-            animation: pulseGlow 2.8s infinite ease-in-out;
-          }
-        </style>
+            body {
+              margin: 0;
+              padding: 8px;
+              background: transparent;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              font-family: 'Nunito', sans-serif;
+              color: var(--ink);
+              touch-action: manipulation;
+              overflow-x: hidden;
+            }
+
+            .game-wrapper {
+              position: relative;
+              width: 100%;
+              max-width: 680px;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              background: var(--cream-bg);
+              border: var(--border-ink-thick);
+              border-radius: 28px;
+              padding: 12px;
+              box-shadow: 0 9px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.7);
+            }
+
+            /* Moldura estilo Sticker / Cartão Cartoon para o Canvas */
+            .canvas-frame {
+              width: 100%;
+              border: var(--border-ink-thick);
+              border-radius: 22px;
+              background: #7DD3FC;
+              padding: 4px;
+              box-shadow: 0 7px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.45);
+              overflow: hidden;
+            }
+
+            canvas {
+              width: 100%;
+              height: auto;
+              aspect-ratio: 4 / 3;
+              background: #BAE6FD;
+              border-radius: 16px;
+              outline: none;
+              touch-action: none;
+              display: block;
+            }
+
+            /* Banner de Status / Pódio estilo Etiqueta Adesiva */
+            #banner-status-podio {
+              display: none;
+              position: absolute;
+              bottom: 145px;
+              left: 50%;
+              transform: translateX(-50%);
+              background: var(--eco-yellow);
+              color: var(--ink);
+              font-family: 'Fredoka', sans-serif;
+              font-weight: 700;
+              font-size: 14px;
+              padding: 10px 20px;
+              border-radius: 999px;
+              box-shadow: 0 5px 0 var(--ink), var(--gloss-top);
+              border: var(--border-ink);
+              z-index: 20;
+              white-space: nowrap;
+            }
+
+            /* Botões das 5 Lixeiras (CONAMA) */
+            .lixeiras-touch {
+              display: grid;
+              grid-template-columns: repeat(5, 1fr);
+              gap: 8px;
+              width: 100%;
+              margin-top: 12px;
+            }
+
+            .btn-lixeira {
+              border: var(--border-ink);
+              border-radius: 16px;
+              padding: 10px 4px;
+              font-family: 'Fredoka', sans-serif;
+              font-weight: 700;
+              font-size: 14px;
+              letter-spacing: 0.3px;
+              color: #FFFFFF;
+              text-shadow:
+                -1.5px -1.5px 0 #1E293B,
+                 1.5px -1.5px 0 #1E293B,
+                -1.5px  1.5px 0 #1E293B,
+                 1.5px  1.5px 0 #1E293B,
+                 0px    2.5px 0 #1E293B;
+              cursor: pointer;
+              box-shadow: 0 5px 0 var(--ink), var(--gloss-top);
+              transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+              text-align: center;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 2px;
+            }
+
+            .b1 { background: var(--eco-blue); }
+            .b2 { background: var(--eco-red); }
+            .b3 { background: var(--eco-green); }
+            .b4 { background: var(--eco-yellow); }
+            .b5 { background: var(--eco-brown); }
+
+            .btn-lixeira:hover {
+              transform: translateY(-2px) scale(1.03);
+              filter: brightness(1.05);
+            }
+
+            .btn-lixeira:active {
+              transform: translateY(3px) scale(0.97);
+              box-shadow: 0 2px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+            }
+
+            .btn-lixeira.ativa {
+              transform: translateY(-3px) scale(1.05);
+              outline: 3.5px solid var(--eco-yellow);
+              outline-offset: 2px;
+              box-shadow: 0 7px 0 var(--ink), var(--gloss-top);
+              filter: brightness(1.08);
+            }
+
+            /* Barra Inferior de Controle */
+            .barra-inferior {
+              margin-top: 12px;
+              width: 100%;
+              background: #FFFFFF;
+              border: var(--border-ink);
+              border-radius: 18px;
+              padding: 8px 12px;
+              box-shadow: 0 4px 0 var(--ink);
+              display: flex;
+              flex-wrap: wrap;
+              justify-content: space-between;
+              align-items: center;
+              gap: 8px;
+              font-size: 13px;
+              font-weight: 800;
+              color: var(--ink);
+            }
+
+            #status-foco {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+            }
+
+            #status-foco::before {
+              content: "";
+              width: 9px;
+              height: 9px;
+              border-radius: 999px;
+              background: var(--eco-green);
+              border: 2px solid var(--ink);
+              display: inline-block;
+            }
+
+            .acoes {
+              display: flex;
+              gap: 6px;
+              flex-wrap: wrap;
+            }
+
+            .btn-mini {
+              background: var(--sky-bg);
+              color: var(--ink);
+              border: 2.5px solid var(--ink);
+              border-radius: 999px;
+              padding: 6px 13px;
+              font-family: 'Fredoka', sans-serif;
+              font-size: 13px;
+              font-weight: 700;
+              cursor: pointer;
+              box-shadow: 0 3px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+              transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+            }
+
+            #btn-iniciar-top {
+              background: var(--eco-green);
+              color: #FFFFFF;
+              text-shadow: 0 1.5px 0 var(--ink);
+            }
+
+            .btn-mini:hover {
+              transform: translateY(-1.5px) scale(1.03);
+            }
+
+            .btn-mini:active {
+              transform: translateY(2px);
+              box-shadow: 0 1px 0 var(--ink);
+            }
+
+            /* Faixa de Conquistas / Medalhas estilo Sticker */
+            @keyframes popBadge {
+              0% { transform: scale(0.88); }
+              60% { transform: scale(1.08); }
+              100% { transform: scale(1); }
+            }
+
+            .badges-strip {
+              margin-top: 10px;
+              width: 100%;
+              display: flex;
+              flex-wrap: wrap;
+              gap: 6px;
+              justify-content: center;
+            }
+
+            .badge-pill {
+              font-family: 'Fredoka', sans-serif;
+              font-size: 12px;
+              font-weight: 600;
+              padding: 5px 12px;
+              border-radius: 999px;
+              background: #E2E8F0;
+              border: 2.5px dashed #64748B;
+              color: #475569;
+              transition: all 0.25s ease;
+            }
+
+            .badge-pill.unlocked {
+              background: var(--eco-yellow);
+              border: 2.5px solid var(--ink);
+              color: var(--ink);
+              font-weight: 700;
+              box-shadow: 0 3px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+              animation: popBadge 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            }
+
+            @media (max-width: 460px) {
+              .btn-lixeira {
+                font-size: 12px;
+                padding: 9px 2px;
+                border-radius: 13px;
+              }
+              .barra-inferior {
+                justify-content: center;
+              }
+            }
+          </style>
         </head>
         <body>
-        <div class="game-wrapper">
-          <div class="canvas-frame" data-augmented-ui="tl-clip tr-clip br-clip bl-clip both">
-            <canvas id="game" width="480" height="360" tabindex="0"></canvas>
-          </div>
-
-          <div id="banner-status-podio">⏳ Enviando pontuação segura...</div>
-
-          <div class="lixeiras-touch">
-            <button type="button" class="btn-lixeira b1 ativa" data-tipo="1">1·Papel</button>
-            <button type="button" class="btn-lixeira b2" data-tipo="2">2·Plást.</button>
-            <button type="button" class="btn-lixeira b3" data-tipo="3">3·Vidro</button>
-            <button type="button" class="btn-lixeira b4" data-tipo="4">4·Metal</button>
-            <button type="button" class="btn-lixeira b5" data-tipo="5">5·Orgân.</button>
-          </div>
-
-          <div class="barra-inferior">
-            <span id="status-foco">Toque na tela ou aperte ESPAÇO</span>
-            <div class="acoes">
-              <button class="btn-mini" id="btn-iniciar-top" type="button">▶ Jogar</button>
-              <button class="btn-mini" id="btn-pausar" type="button">⏸ Pausar</button>
-              <button class="btn-mini" id="btn-mute" type="button">🔊 Som</button>
+          <div class="game-wrapper">
+            <div class="canvas-frame">
+              <canvas id="game" width="480" height="360" tabindex="0"></canvas>
             </div>
+
+            <div id="banner-status-podio">⏳ Enviando pontuação segura...</div>
+
+            <div class="lixeiras-touch">
+              <button type="button" class="btn-lixeira b1 ativa" data-tipo="1">1·Papel</button>
+              <button type="button" class="btn-lixeira b2" data-tipo="2">2·Plást.</button>
+              <button type="button" class="btn-lixeira b3" data-tipo="3">3·Vidro</button>
+              <button type="button" class="btn-lixeira b4" data-tipo="4">4·Metal</button>
+              <button type="button" class="btn-lixeira b5" data-tipo="5">5·Orgân.</button>
+            </div>
+
+            <div class="barra-inferior">
+              <span id="status-foco">Clique na tela ou aperte ESPAÇO</span>
+              <div class="acoes">
+                <button class="btn-mini" id="btn-iniciar-top" type="button">▶ Jogar</button>
+                <button class="btn-mini" id="btn-pausar" type="button">⏸ Pausar</button>
+                <button class="btn-mini" id="btn-mute" type="button">🔊 Som</button>
+              </div>
+            </div>
+
+            <div class="badges-strip" id="badges-container"></div>
           </div>
 
-          <div class="badges-strip" id="badges-container"></div>
-        </div>
+          <script>
+            (() => {
+              const NOME_JOGADOR = __NOME_JOGADOR__;
+              const MODO_JOGO = __MODO_JOGO__;
 
-        <script>
-        /* [O SEU SCRIPT JAVASCRIPT COMPLETO PERMANECE EXATAMENTE IGUAL AQUI] */
-        const canvas = document.getElementById("game");
-        const ctx = canvas.getContext("2d");
-        const statusFoco = document.getElementById("status-foco");
-        const btnPausar = document.getElementById("btn-pausar");
-        const btnIniciarTop = document.getElementById("btn-iniciar-top");
-        const btnMute = document.getElementById("btn-mute");
-        const botoesLixeira = document.querySelectorAll(".btn-lixeira");
-        const bannerPodio = document.getElementById("banner-status-podio");
-        const badgesContainer = document.getElementById("badges-container");
+              const canvas = document.getElementById('game');
+              const ctx = canvas.getContext('2d');
 
-        const W = 480, H = 360;
-        const META_CAMPANHA = 40;
-        const URIS = __ASSETS_URI__;
-        const NOME_JOGADOR = __NOME_JOGADOR__;
-        const MODO_JOGO = __MODO_JOGO__;
-        const STORAGE_KEY = "coleta_seletiva_recorde_v4_" + MODO_JOGO;
-        const BADGES_KEY = "coleta_seletiva_badges_v1";
+              const btnLixeiras = document.querySelectorAll('.btn-lixeira');
+              const btnIniciar = document.getElementById('btn-iniciar-top');
+              const btnPausar = document.getElementById('btn-pausar');
+              const btnMute = document.getElementById('btn-mute');
+              const statusFoco = document.getElementById('status-foco');
+              const badgesContainer = document.getElementById('badges-container');
+              const bannerPodio = document.getElementById('banner-status-podio');
 
-        const FASES_CONFIG = [
-          { numero: 1, nome: "Aquecimento", desc: "Todos os materiais • Ritmo inicial", minPts: 0, velBase: 2.0, spawnMin: 1400, spawnMax: 2050, ventoAmp: 0, maxSim: 2 },
-          { numero: 2, nome: "Ritmo Urbano", desc: "Queda mais rápida + Itens especiais!", minPts: 5, velBase: 2.45, spawnMin: 1150, spawnMax: 1700, ventoAmp: 0, maxSim: 3 },
-          { numero: 3, nome: "Fluxo Intenso", desc: "Mais resíduos e pilhas tóxicas!", minPts: 12, velBase: 2.85, spawnMin: 880, spawnMax: 1380, ventoAmp: 0, maxSim: 4 },
-          { numero: 4, nome: "Rajadas de Vento", desc: "Itens balançam no ar!", minPts: 20, velBase: 3.15, spawnMin: 820, spawnMax: 1250, ventoAmp: 1.35, maxSim: 4 },
-          { numero: 5, nome: "Desafio Máximo", desc: "Velocidade alta + vento forte!", minPts: 30, velBase: 3.6, spawnMin: 700, spawnMax: 1080, ventoAmp: 2.0, maxSim: 5 }
-        ];
+              const INK = '#1E293B';
 
-        const LISTA_BADGES = [
-          { id: "mestre_vidro", label: "🟢 Mestre do Vidro (10 acertos)" },
-          { id: "combo_3x", label: "🔥 Combo 3x (10 seguidos)" },
-          { id: "pizza_expert", label: "🍕 Sem Engano na Pizza" },
-          { id: "sobrevivente", label: "🌪️ Sobrevivente da Ventania" },
-          { id: "precisao_100", label: "🎯 100% Precisão (Campanha)" },
-          { id: "campeao", label: "👑 Campeão 40 pts" }
-        ];
+              // Configuração das 5 lixeiras CONAMA
+              const LIXEIRAS = {
+                1: { nome: 'PAPEL', cor: '#2563EB', clara: '#60A5FA', escura: '#1D4ED8' },
+                2: { nome: 'PLÁSTICO', cor: '#EF4444', clara: '#F87171', escura: '#B91C1C' },
+                3: { nome: 'VIDRO', cor: '#22C55E', clara: '#4ADE80', escura: '#15803D' },
+                4: { nome: 'METAL', cor: '#FACC15', clara: '#FEF08A', escura: '#CA8A04' },
+                5: { nome: 'ORGÂNICO', cor: '#92400E', clara: '#B45309', escura: '#451A03' }
+              };
 
-        function carregarBadges() {
-          try { return JSON.parse(localStorage.getItem(BADGES_KEY) || "{}"); } catch (e) { return {}; }
-        }
-        let badgesDesbloqueadas = carregarBadges();
+              // Catálogo de resíduos educativos
+              const CATALOGO_RESIDUOS = [
+                { tipo: 1, nome: 'Jornal', forma: 'jornal' },
+                { tipo: 1, nome: 'Caixa Papelão', forma: 'caixa' },
+                { tipo: 2, nome: 'Garrafa PET', forma: 'pet' },
+                { tipo: 2, nome: 'Copo Plástico', forma: 'copo' },
+                { tipo: 3, nome: 'Pote de Vidro', forma: 'pote' },
+                { tipo: 3, nome: 'Garrafa Vidro', forma: 'garrafa_vidro' },
+                { tipo: 4, nome: 'Latinha', forma: 'lata' },
+                { tipo: 4, nome: 'Lata de Aço', forma: 'conserva' },
+                { tipo: 5, nome: 'Casca Banana', forma: 'banana' },
+                { tipo: 5, nome: 'Resto Maçã', forma: 'maca' }
+              ];
 
-        function desbloquearBadge(id) {
-          if (badgesDesbloqueadas[id]) return;
-          badgesDesbloqueadas[id] = true;
-          try { localStorage.setItem(BADGES_KEY, JSON.stringify(badgesDesbloqueadas)); } catch (e) {}
-          renderizarBadges();
-        }
+              // Medalhas desbloqueáveis
+              const BADGES_DEF = [
+                { id: 'primeiro', label: '🌱 1ª Coleta', req: (s) => s.acertos >= 1 },
+                { id: 'combo5', label: '⚡ Combo 5x', req: (s) => s.maxCombo >= 5 },
+                { id: 'eco100', label: '🏆 100 Pontos', req: (s) => s.pontos >= 100 },
+                { id: 'mestre250', label: '🌍 Guardião 250+', req: (s) => s.pontos >= 250 }
+              ];
 
-        function renderizarBadges() {
-          badgesContainer.innerHTML = "";
-          for (const b of LISTA_BADGES) {
-            const span = document.createElement("span");
-            const ok = Boolean(badgesDesbloqueadas[b.id]);
-            span.className = "badge-pill" + (ok ? " unlocked" : "");
-            span.textContent = ok ? b.label : "🔒 " + b.label.split("(")[0].trim();
-            badgesContainer.appendChild(span);
-          }
-        }
-        renderizarBadges();
+              const unlockedBadges = new Set();
 
-        function obterConfigFase(pts) {
-          let atual = FASES_CONFIG[0];
-          for (const f of FASES_CONFIG) { if (pts >= f.minPts) atual = f; }
-          return atual;
-        }
-        function focarCanvas() {
-          canvas.focus();
-          statusFoco.textContent = "Controles ativos (Toque ou Teclado)";
-        }
-        function lerRecorde() {
-          try {
-            const val = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
-            return Number.isNaN(val) ? 0 : Math.max(0, val);
-          } catch (e) { return 0; }
-        }
-        function salvarRecorde(novoRecorde) {
-          try { localStorage.setItem(STORAGE_KEY, String(novoRecorde)); } catch (e) {}
-        }
-        function enviarPlacarSeguroParaPython(ptsFinal, faseFinal) {
-          const pts = Math.max(0, Math.round(ptsFinal));
-          const faseAlcancada = Math.max(1, Math.min(5, faseFinal));
-          bannerPodio.style.display = "block";
-          bannerPodio.style.borderColor = "#4ade80";
-          bannerPodio.style.color = "#4ade80";
-          bannerPodio.textContent = "⏳ Registrando " + pts + " pts no Top 5...";
-          setTimeout(() => {
-            try {
-              const sid = Date.now() + "_" + Math.floor(Math.random() * 10000);
-              const url = new URL(window.parent.location.href);
-              url.searchParams.set("save_score", "1");
-              url.searchParams.set("sid", sid);
-              url.searchParams.set("nome", NOME_JOGADOR);
-              url.searchParams.set("pts", String(pts));
-              url.searchParams.set("fase", String(faseAlcancada));
-              url.searchParams.set("modo", MODO_JOGO);
-              window.parent.location.href = url.toString();
-            } catch (e) {
-              bannerPodio.style.borderColor = "#fbbf24";
-              bannerPodio.textContent = "✅ Partida encerrada: " + pts + " pts!";
-            }
-          }, 1400);
-        }
-        function loadImg(src) { const img = new Image(); if (src) img.src = src; return img; }
-        function loadAudio(src) { return src ? new Audio(src) : null; }
-        let mudo = false;
-        function alternarMute() { mudo = !mudo; btnMute.textContent = mudo ? "🔇 Mudo" : "🔊 Som"; focarCanvas(); }
-        btnMute.addEventListener("click", alternarMute);
-        function playSound(aud) { if (!aud || mudo) return; try { aud.currentTime = 0; aud.play().catch(() => {}); } catch (e) {} }
+              // Envio seguro de placar para o backend Python (Streamlit)
+              function enviarPlacarSeguroParaPython(ptsFinal) {
+                const pts = Math.max(0, Math.round(ptsFinal));
+                if (pts <= 0) return;
+                const faseAlcancada = Math.max(1, Math.min(5, Math.floor(pts / 60) + 1));
 
-        const imgs = {
-          bg: { instrucoes: loadImg(URIS.bg_instrucoes), jogo: loadImg(URIS.bg_jogo), fim: loadImg(URIS.bg_fim), vitoria: loadImg(URIS.bg_vitoria) },
-          botao: loadImg(URIS.botao_iniciar),
-          lixeira: URIS.lixeira.map(loadImg),
-          lixo: URIS.lixo.map(loadImg),
-          dica: URIS.dica.map(loadImg),
-          extras: { coringa: loadImg(URIS.extras.coringa), vida: loadImg(URIS.extras.vida), ima: loadImg(URIS.extras.ima), escudo: loadImg(URIS.extras.escudo), freeze: loadImg(URIS.extras.freeze), pizza: loadImg(URIS.extras.pizza), saco: loadImg(URIS.extras.saco) }
-        };
-        const sons = { acerto: loadAudio(URIS.som_acerto), erro: loadAudio(URIS.som_erro), fim: loadAudio(URIS.som_fim), vitoria: loadAudio(URIS.som_vitoria) };
+                bannerPodio.style.display = 'block';
+                bannerPodio.textContent = `⏳ Registrando ${pts} pts no Top 5...`;
 
-        function scratchToCanvas(x, y, w, h, rotCenter = null) { return rotCenter ? [W / 2 + x - rotCenter[0], H / 2 - y - rotCenter[1]] : [W / 2 + x - w / 2, H / 2 - y - h / 2]; }
-        function imagemPronta(img) { return Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0); }
-        function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-
-        let estado = "instrucoes", pausado = false, pausadoEm = 0, pontos = 0, recorde = lerRecorde(), vidas = 5, tempoRestante = 60.0, ultimoTickTempo = 0;
-        let faseAtual = FASES_CONFIG[0], velocidade = faseAtual.velBase, ultimoTipo = 1, comboAtual = 0, errosNaPartida = 0, acertosVidro = 0;
-        let imaAte = 0, freezeAte = 0, escudoAtivo = false, congeladoAte = 0, bannerFase = null;
-        let lixeiraX = 0, lixeiraY = -135, lixeiraFantasia = 1, lixeiraVisivel = false, dicaVisivel = false, dicaFantasia = 1, dicaAte = 0;
-        let clones = [], feedbacks = [], flashErroAte = 0, proximoSpawn = 0, ultimoAumentoVel = 0;
-        const teclas = {};
-
-        function selecionarLixeira(tipo) {
-          if (estado === "jogo" && performance.now() < congeladoAte) return;
-          lixeiraFantasia = tipo;
-          botoesLixeira.forEach((btn) => btn.classList.toggle("ativa", Number(btn.dataset.tipo) === tipo));
-        }
-        botoesLixeira.forEach((btn) => btn.addEventListener("pointerdown", (e) => { e.preventDefault(); selecionarLixeira(Number(btn.dataset.tipo)); if (estado === "instrucoes") iniciarPartida(); focarCanvas(); }));
-
-        let arrastando = false;
-        function atualizarPosicaoPorPonteiro(clientX) {
-          if (performance.now() < congeladoAte) return;
-          const rect = canvas.getBoundingClientRect();
-          const relX = (clientX - rect.left) / rect.width;
-          lixeiraX = Math.max(-205, Math.min(205, (relX * W) - (W / 2)));
-        }
-        canvas.addEventListener("pointerdown", (e) => { focarCanvas(); if (estado === "instrucoes") { iniciarPartida(); return; } if (estado === "jogo" && !pausado) { arrastando = true; atualizarPosicaoPorPonteiro(e.clientX); } });
-        canvas.addEventListener("pointermove", (e) => { if (arrastando && estado === "jogo" && !pausado) atualizarPosicaoPorPonteiro(e.clientX); });
-        window.addEventListener("pointerup", () => { arrastando = false; });
-
-        function atualizarBotaoPausar() { btnPausar.textContent = pausado ? "▶ Continuar" : "⏸ Pausar"; }
-        function alternarPausa() {
-          if (estado !== "jogo") return;
-          const agora = performance.now();
-          if (!pausado) { pausado = true; pausadoEm = agora; } else {
-            const delta = agora - pausadoEm;
-            ultimoAumentoVel += delta; proximoSpawn += delta; ultimoTickTempo += delta;
-            if (dicaVisivel) dicaAte += delta; if (flashErroAte > 0) flashErroAte += delta;
-            if (imaAte > 0) imaAte += delta; if (freezeAte > 0) freezeAte += delta; if (congeladoAte > 0) congeladoAte += delta;
-            if (bannerFase) bannerFase.ate += delta;
-            for (const fb of feedbacks) fb.criadoEm += delta;
-            pausado = false;
-          }
-          atualizarBotaoPausar(); focarCanvas();
-        }
-        btnPausar.addEventListener("click", alternarPausa);
-
-        function obterMultiplicadorCombo() { return comboAtual >= 10 ? 3 : (comboAtual >= 5 ? 2 : 1); }
-        function registrarAcerto(basePts = 1, tipoMaterial = 1, px = W / 2, py = H / 2, msgCustom = null) {
-          comboAtual += 1;
-          if (comboAtual >= 10) desbloquearBadge("combo_3x");
-          if (tipoMaterial === 3) { acertosVidro += 1; if (acertosVidro >= 10) desbloquearBadge("mestre_vidro"); }
-          const mult = obterMultiplicadorCombo(), ganho = basePts * mult;
-          pontos += ganho;
-          if (MODO_JOGO === "campanha" && pontos > META_CAMPANHA) pontos = META_CAMPANHA;
-          if (pontos > recorde) { recorde = pontos; salvarRecorde(recorde); }
-          adicionarFeedback(px, py, msgCustom || ("+" + ganho + (mult > 1 ? " (" + mult + "x!)" : " ♻️")), mult > 1 ? "#ffd54f" : "#69f0ae");
-          playSound(sons.acerto);
-          const novaFase = obterConfigFase(pontos);
-          if (novaFase.numero > faseAtual.numero) {
-            if (faseAtual.numero === 4) desbloquearBadge("sobrevivente");
-            faseAtual = novaFase; velocidade = faseAtual.velBase; clones = [];
-            const agora = performance.now(); proximoSpawn = agora + 1400;
-            let msgBonus = "";
-            if (MODO_JOGO !== "tempo" && vidas < 5) { vidas += 1; msgBonus = " • +1 ❤️ Bônus!"; }
-            else if (MODO_JOGO === "tempo") { tempoRestante += 5; msgBonus = " • +5s Bônus!"; }
-            bannerFase = { texto: "✨ FASE " + faseAtual.numero + ": " + faseAtual.nome.toUpperCase() + " ✨", subtitulo: faseAtual.desc + msgBonus, ate: agora + 2100 };
-          }
-        }
-        function dispararErro(tipoCorreto, px = W / 2, py = H / 2) {
-          const agora = performance.now();
-          if (escudoAtivo) { escudoAtivo = false; adicionarFeedback(px, py, "🛡️ Escudo!", "#4fc3f7"); playSound(sons.acerto); return; }
-          comboAtual = 0; errosNaPartida += 1;
-          if (MODO_JOGO === "tempo") { tempoRestante = Math.max(0, tempoRestante - 3); adicionarFeedback(px, py, "-3s ⏱️", "#ff5252"); }
-          else if (vidas > 0) { vidas -= 1; adicionarFeedback(px, py, "-1 ❤️", "#ff5252"); }
-          ultimoTipo = tipoCorreto; flashErroAte = agora + 240; playSound(sons.erro);
-          if (tipoCorreto >= 1 && tipoCorreto <= 5) { dicaFantasia = tipoCorreto; dicaVisivel = true; dicaAte = agora + 2500; }
-        }
-        function gerarEntidadeSpawn() {
-          const r = Math.random(), x = Math.floor(Math.random() * 380) - 190, faseOnda = Math.random() * Math.PI * 2;
-          if (r < 0.12) {
-            const poolPwr = ["ima", "freeze", "escudo", "coringa"];
-            if (MODO_JOGO !== "tempo" && vidas <= 2) poolPwr.push("vida", "vida");
-            return { x, y: 175, kind: "powerup", subtipo: poolPwr[Math.floor(Math.random() * poolPwr.length)], tipo: 0, faseOnda, fatorPeso: 0.6 };
-          }
-          if (pontos >= 3 && r < 0.21) return { x, y: 175, kind: "bomba", subtipo: "pilha", tipo: 0, faseOnda, fatorPeso: 0.7 };
-          if (r < 0.37) {
-            return Math.random() < 0.55
-              ? { x, y: 175, kind: "especial", subtipo: "pizza", tipo: 5, faseOnda, fatorPeso: 1.2 }
-              : { x, y: 175, kind: "saco", subtipo: "saco", tipo: Math.floor(Math.random() * 5) + 1, faseOnda, fatorPeso: 0.9 };
-          }
-          const item = Math.floor(Math.random() * 10) + 1, tipo = ((item - 1) % 5) + 1;
-          return { x, y: 175, kind: "base", item, tipo, faseOnda, fatorPeso: (tipo === 1 || tipo === 2) ? 1.35 : 0.75 };
-        }
-        function abrirSacoNoAr(saco) {
-          playSound(sons.acerto);
-          const [sx, sy] = scratchToCanvas(saco.x, saco.y, 52, 52);
-          adicionarFeedback(sx + 26, sy, "🛍️ +3 Itens no topo!", "#81c784");
-          const posicoesX = [-125, 0, 125], alturasY = [175, 205, 235];
-          for (let i = 0; i < 3; i++) {
-            clones.push({ x: posicoesX[i], y: alturasY[i], kind: "base", item: saco.tipo + (Math.random() < 0.5 ? 0 : 5), tipo: saco.tipo, faseOnda: Math.random() * Math.PI * 2, fatorPeso: 0.85 });
-          }
-          proximoSpawn = Math.max(proximoSpawn, performance.now() + 1400);
-        }
-        function aplicarPowerUp(subtipo, px, py) {
-          const agora = performance.now(); playSound(sons.acerto);
-          if (subtipo === "ima") { imaAte = agora + 5000; adicionarFeedback(px, py, "🧲 Ímã (5s)!", "#64b5f6"); }
-          else if (subtipo === "freeze") { freezeAte = agora + 6000; adicionarFeedback(px, py, "⏳ Eco-Freeze (6s)!", "#80deea"); }
-          else if (subtipo === "escudo") { escudoAtivo = true; adicionarFeedback(px, py, "🛡️ Escudo Ativo!", "#4fc3f7"); }
-          else if (subtipo === "vida") { vidas = Math.min(5, vidas + 1); adicionarFeedback(px, py, "❤️ +1 Vida!", "#ff8a80"); }
-          else if (subtipo === "coringa") {
-            let convertidos = 0;
-            for (const c of clones) { if (c.kind === "base" || c.kind === "especial") { c.tipo = lixeiraFantasia; c.kind = "base"; c.item = lixeiraFantasia; convertidos++; } }
-            adicionarFeedback(px, py, "✨ Coringa (" + convertidos + ")!", "#ffd54f");
-          }
-        }
-        function iniciarPartida() {
-          const agora = performance.now();
-          estado = "jogo"; pausado = false; bannerPodio.style.display = "none"; atualizarBotaoPausar();
-          pontos = 0; vidas = 5; tempoRestante = 60.0; ultimoTickTempo = agora;
-          comboAtual = 0; errosNaPartida = 0; acertosVidro = 0;
-          imaAte = 0; freezeAte = 0; escudoAtivo = false; congeladoAte = 0;
-          faseAtual = FASES_CONFIG[0]; velocidade = faseAtual.velBase; ultimoTipo = 1;
-          lixeiraX = 0; lixeiraY = -135; selecionarLixeira(1); lixeiraVisivel = true; dicaVisivel = false;
-          clones = []; feedbacks = []; flashErroAte = 0; ultimoAumentoVel = agora; proximoSpawn = agora + 1000;
-          const tituloInicio = MODO_JOGO === "campanha" ? "FASE 1: " + faseAtual.nome.toUpperCase() : (MODO_JOGO === "infinito" ? "MODO INFINITO (ARCADE)" : "CONTRA O RELÓGIO (60s)");
-          bannerFase = { texto: tituloInicio, subtitulo: "Desvie das pilhas 🔋 e pegue os bônus!", ate: agora + 1800 };
-        }
-        btnIniciarTop.addEventListener("click", () => { iniciarPartida(); focarCanvas(); });
-        window.addEventListener("keydown", (e) => {
-          teclas[e.code] = true;
-          if (["Space", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault();
-          if (e.key && e.key.toLowerCase() === "m") { alternarMute(); return; }
-          if (e.key && e.key.toLowerCase() === "p") { alternarPausa(); return; }
-          if (estado === "instrucoes" && e.code === "Space") iniciarPartida();
-          else if (estado === "jogo" && !pausado && ["1", "2", "3", "4", "5"].includes(e.key)) selecionarLixeira(Number(e.key));
-        });
-        window.addEventListener("keyup", (e) => { teclas[e.code] = false; });
-        function adicionarFeedback(x, y, texto, cor) { feedbacks.push({ x, y, texto, cor, criadoEm: performance.now() }); }
-        function rectsColidem(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
-
-        function desenharEntidadeCustom(c, cx, cy, cw, ch) {
-          ctx.save();
-          const centroX = cx + cw / 2, centroY = cy + ch / 2, raio = cw * 0.48;
-          const coresTipo = { 1: "#1565c0", 2: "#c62828", 3: "#2e7d32", 4: "#f9a825", 5: "#5d4037" };
-          const imgExtra = imgs.extras[c.subtipo];
-          if (imagemPronta(imgExtra)) {
-            if (c.kind === "powerup") {
-              ctx.beginPath(); ctx.arc(centroX, centroY, raio + 2, 0, Math.PI * 2);
-              ctx.fillStyle = "rgba(64, 196, 255, 0.25)"; ctx.fill();
-              ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(128, 222, 234, 0.85)"; ctx.stroke();
-            }
-            ctx.drawImage(imgExtra, cx, cy, cw, ch);
-            if (c.kind === "saco") {
-              ctx.beginPath(); ctx.arc(cx + cw - 9, cy + ch - 9, 8, 0, Math.PI * 2);
-              ctx.fillStyle = coresTipo[c.tipo] || "#2e7d32"; ctx.fill();
-              ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-              ctx.fillStyle = c.tipo === 4 ? "#1b1b1b" : "#ffffff";
-              ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-              ctx.fillText(String(c.tipo), cx + cw - 9, cy + ch - 8.5);
-            }
-            ctx.restore(); return;
-          }
-          ctx.beginPath(); ctx.arc(centroX, centroY, raio * 0.9, 0, Math.PI * 2);
-          ctx.fillStyle = c.kind === "bomba" ? "#212121" : (c.kind === "especial" ? "#4e342e" : (c.kind === "saco" ? (coresTipo[c.tipo] || "#37474f") : "rgba(13, 71, 161, 0.9)"));
-          ctx.fill();
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = c.kind === "bomba" ? "#ff1744" : (c.kind === "especial" ? "#ffe082" : (c.kind === "saco" ? "#ffffff" : "#40c4ff"));
-          ctx.stroke();
-          const icones = { ima: "🧲", freeze: "⏳", escudo: "🛡️", coringa: "✨", vida: "❤️" };
-          const emoji = c.kind === "bomba" ? "🔋" : (c.kind === "especial" ? "🍕" : (c.kind === "saco" ? "🛍️" : (icones[c.subtipo] || "⭐")));
-          ctx.font = "21px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillText(emoji, centroX, centroY + 1);
-          ctx.restore();
-        }
-
-        function encerrarPartida(vitoria) {
-          estado = vitoria ? "vitoria" : "fim"; pausado = false; atualizarBotaoPausar();
-          lixeiraVisivel = false; dicaVisivel = false; clones = [];
-          playSound(vitoria ? sons.vitoria : sons.fim);
-          if (vitoria && MODO_JOGO === "campanha") {
-            desbloquearBadge("campeao");
-            if (errosNaPartida === 0) desbloquearBadge("precisao_100");
-          }
-          enviarPlacarSeguroParaPython(pontos, faseAtual.numero);
-        }
-
-        function loop(agora) {
-          const tempoRef = pausado ? pausadoEm : agora;
-          if (estado === "jogo" && !pausado) {
-            if (MODO_JOGO === "tempo") {
-              const dt = (agora - ultimoTickTempo) / 1000;
-              tempoRestante = Math.max(0, tempoRestante - dt);
-              ultimoTickTempo = agora;
-              if (tempoRestante <= 0) encerrarPartida(pontos >= 20);
-            }
-            if (agora - ultimoAumentoVel >= 6500) {
-              velocidade += MODO_JOGO === "infinito" ? 0.22 : 0.14;
-              ultimoAumentoVel = agora;
-            }
-            if (agora >= congeladoAte) {
-              if (teclas["ArrowLeft"] || teclas["KeyA"]) lixeiraX -= 7.8;
-              if (teclas["ArrowRight"] || teclas["KeyD"]) lixeiraX += 7.8;
-              lixeiraX = Math.max(-205, Math.min(205, lixeiraX));
-            }
-            if (agora >= proximoSpawn && clones.length < faseAtual.maxSim) {
-              clones.push(gerarEntidadeSpawn());
-              proximoSpawn = agora + faseAtual.spawnMin + Math.random() * (faseAtual.spawnMax - faseAtual.spawnMin);
-            }
-            const imgL = imgs.lixeira[lixeiraFantasia - 1];
-            const lw = (imgL && imgL.naturalWidth) || 80, lh = (imgL && imgL.naturalHeight) || 84;
-            const [lx, ly] = scratchToCanvas(lixeiraX, lixeiraY, lw, lh, [40, 42]);
-            const rectLixeira = { x: lx, y: ly, w: lw, h: lh };
-            const velEfetiva = agora < freezeAte ? velocidade * 0.5 : velocidade;
-            const imaAtivo = agora < imaAte;
-            const restantes = [];
-
-            for (const c of clones) {
-              c.y -= velEfetiva;
-              if (faseAtual.ventoAmp > 0) c.x += Math.sin((agora * 0.004) + c.faseOnda) * faseAtual.ventoAmp * c.fatorPeso;
-              if (imaAtivo && (c.kind === "base" || c.kind === "especial") && c.tipo === lixeiraFantasia) c.x += (lixeiraX - c.x) * 0.07;
-              c.x = Math.max(-205, Math.min(205, c.x));
-
-              let cw = 52, ch = 52;
-              if (c.kind === "base") {
-                const imgC = imgs.lixo[c.item - 1];
-                cw = (imgC && imgC.naturalWidth) || 50; ch = (imgC && imgC.naturalHeight) || 50;
-              }
-              const [cx, cy] = scratchToCanvas(c.x, c.y, cw, ch);
-              if (rectsColidem({ x: cx, y: cy, w: cw, h: ch }, rectLixeira)) {
-                const px = lx + lw / 2, py = ly - 6;
-                if (c.kind === "powerup") aplicarPowerUp(c.subtipo, px, py);
-                else if (c.kind === "bomba") {
-                  if (escudoAtivo) { escudoAtivo = false; adicionarFeedback(px, py, "🛡️ Bloqueada!", "#4fc3f7"); }
-                  else {
-                    comboAtual = 0; errosNaPartida += 1; congeladoAte = agora + 2000; flashErroAte = agora + 300; playSound(sons.erro);
-                    if (MODO_JOGO === "tempo") { tempoRestante = Math.max(0, tempoRestante - 5); adicionarFeedback(px, py, "🔋 -5s e Congelado!", "#ff5252"); }
-                    else { vidas = Math.max(0, vidas - 2); adicionarFeedback(px, py, "🔋 -2 ❤️ e Congelado!", "#ff5252"); }
+                setTimeout(() => {
+                  try {
+                    const sid = Date.now() + '_' + Math.floor(Math.random() * 10000);
+                    const url = new URL(window.parent.location.href);
+                    url.searchParams.set('save_score', '1');
+                    url.searchParams.set('sid', sid);
+                    url.searchParams.set('nome', NOME_JOGADOR);
+                    url.searchParams.set('pts', String(pts));
+                    url.searchParams.set('fase', String(faseAlcancada));
+                    url.searchParams.set('modo', MODO_JOGO);
+                    window.parent.location.href = url.toString();
+                  } catch (e) {
+                    bannerPodio.textContent = `✅ Partida encerrada: ${pts} pts!`;
                   }
-                } else if (c.kind === "saco") abrirSacoNoAr(c);
-                else if (c.kind === "especial") {
-                  if (lixeiraFantasia === c.tipo) { desbloquearBadge("pizza_expert"); registrarAcerto(2, 5, px, py, "🍕 +2 Orgânico!"); }
-                  else dispararErro(c.tipo, px, py);
-                } else {
-                  if (lixeiraFantasia === c.tipo) registrarAcerto(1, c.tipo, px, py);
-                  else dispararErro(c.tipo, px, py);
+                }, 1400);
+              }
+
+              // Áudio sintetizado leve (Web Audio API)
+              let audioCtx = null;
+              let muted = false;
+
+              function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.12) {
+                if (muted) return;
+                try {
+                  if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                  }
+                  if (audioCtx.state === 'suspended') audioCtx.resume();
+                  const osc = audioCtx.createOscillator();
+                  const gain = audioCtx.createGain();
+                  osc.type = type;
+                  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                  gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+                  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                  osc.connect(gain);
+                  gain.connect(audioCtx.destination);
+                  osc.start();
+                  osc.stop(audioCtx.currentTime + duration);
+                } catch (_) {}
+              }
+
+              function somAcerto(combo) {
+                const base = Math.min(880, 440 + combo * 35);
+                playTone(base, 'triangle', 0.11, 0.14);
+                setTimeout(() => playTone(base * 1.25, 'triangle', 0.14, 0.12), 55);
+              }
+
+              function somErro() {
+                playTone(190, 'sawtooth', 0.18, 0.13);
+                setTimeout(() => playTone(140, 'sawtooth', 0.22, 0.13), 80);
+              }
+
+              function somTroca() {
+                playTone(520, 'sine', 0.06, 0.08);
+              }
+
+              // Estado do Jogo
+              const state = {
+                rodando: false,
+                pausado: false,
+                gameOver: false,
+                tipoAtivo: 1,
+                playerX: 240,
+                targetX: 240,
+                pontos: 0,
+                recorde: Number(localStorage.getItem('ecoguia_arcade_best') || 0),
+                vidas: 3,
+                combo: 0,
+                maxCombo: 0,
+                acertos: 0,
+                itens: [],
+                particulas: [],
+                popups: [],
+                spawnTimer: 0,
+                nuvemOffset: 0,
+                shakeTimer: 0,
+                binBounce: 0
+              };
+
+              function renderBadges() {
+                badgesContainer.innerHTML = BADGES_DEF.map(b => {
+                  const ok = unlockedBadges.has(b.id);
+                  return `<span class="badge-pill ${ok ? 'unlocked' : ''}">${b.label}</span>`;
+                }).join('');
+              }
+
+              function checkBadges() {
+                let mudou = false;
+                BADGES_DEF.forEach(b => {
+                  if (!unlockedBadges.has(b.id) && b.req(state)) {
+                    unlockedBadges.add(b.id);
+                    mudou = true;
+                    addPopup(state.playerX, 235, `Medalha: ${b.label}!`, '#FACC15');
+                  }
+                });
+                if (mudou) renderBadges();
+              }
+
+              function selecionarLixeira(tipo) {
+                const t = Number(tipo);
+                if (!LIXEIRAS[t]) return;
+                if (state.tipoAtivo !== t) {
+                  state.tipoAtivo = t;
+                  state.binBounce = 1;
+                  somTroca();
                 }
-                continue;
+                btnLixeiras.forEach(btn => {
+                  btn.classList.toggle('ativa', Number(btn.dataset.tipo) === t);
+                });
               }
-              if (c.y < -170) {
-                if (c.kind === "base" || c.kind === "especial") dispararErro(c.tipo, cx + cw / 2, H - 30);
-                continue;
+
+              function iniciarJogo() {
+                bannerPodio.style.display = 'none';
+                state.rodando = true;
+                state.pausado = false;
+                state.gameOver = false;
+                state.pontos = 0;
+                state.vidas = 3;
+                state.combo = 0;
+                state.maxCombo = 0;
+                state.acertos = 0;
+                state.itens = [];
+                state.particulas = [];
+                state.popups = [];
+                state.spawnTimer = 0.4;
+                btnIniciar.textContent = '↻ Reiniciar';
+                btnPausar.textContent = '⏸ Pausar';
+                statusFoco.textContent = 'Teclas 1-5 mudam a cor • ← → ou toque movem';
+                canvas.focus();
+                spawnItem();
               }
-              restantes.push(c);
-            }
-            clones = restantes;
-            if (dicaVisivel && agora >= dicaAte) dicaVisivel = false;
-            if (bannerFase && agora >= bannerFase.ate) bannerFase = null;
-            if (MODO_JOGO !== "tempo" && vidas < 1) encerrarPartida(false);
-            else if (MODO_JOGO === "campanha" && pontos >= META_CAMPANHA) encerrarPartida(true);
-          }
 
-          ctx.save();
-          if (!pausado && tempoRef < flashErroAte) ctx.translate(Math.sin(tempoRef * 0.08) * 3, 0);
-          ctx.clearRect(-10, -10, W + 20, H + 20);
-          ctx.fillStyle = "#1b2a1e"; ctx.fillRect(0, 0, W, H);
-
-          const bgAtual = imgs.bg[estado];
-          if (imagemPronta(bgAtual)) ctx.drawImage(bgAtual, 0, 0, W, H);
-          else if (estado === "instrucoes") {
-            ctx.fillStyle = "#ffffff"; ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center";
-            ctx.fillText("COLETA SELETIVA PRO", W / 2, 120);
-            ctx.font = "15px sans-serif"; ctx.fillStyle = "#a5d6a7";
-            ctx.fillText("Toque na tela ou aperte ESPAÇO", W / 2, 160); ctx.textAlign = "left";
-          }
-
-          if (estado === "instrucoes") {
-            if (imagemPronta(imgs.botao)) {
-              const escala = Math.floor(agora / 300) % 2 === 1 ? 1.08 : 1.0;
-              const bw = imgs.botao.naturalWidth * escala, bh = imgs.botao.naturalHeight * escala;
-              const [bx, by] = scratchToCanvas(36, 28, bw, bh, [147.5 * escala, -121.4 * escala]);
-              ctx.drawImage(imgs.botao, bx, by, bw, bh);
-            }
-            ctx.fillStyle = "rgba(15, 25, 18, 0.88)"; roundRect(W - 170, 8, 162, 28, 8); ctx.fill();
-            ctx.fillStyle = "#ffe082"; ctx.font = "bold 13px sans-serif";
-            ctx.fillText("🏆 Recorde: " + recorde + " pts", W - 160, 27);
-          } else if (estado === "jogo") {
-            if (lixeiraVisivel) {
-              const imgL = imgs.lixeira[lixeiraFantasia - 1];
-              const lw = (imgL && imgL.naturalWidth) || 80, lh = (imgL && imgL.naturalHeight) || 84;
-              const [lx, ly] = scratchToCanvas(lixeiraX, lixeiraY, lw, lh, [40, 42]);
-              if (escudoAtivo || tempoRef < imaAte || tempoRef < congeladoAte || comboAtual >= 5) {
-                ctx.save(); ctx.beginPath(); ctx.arc(lx + lw / 2, ly + lh / 2, 48, 0, Math.PI * 2);
-                ctx.fillStyle = tempoRef < congeladoAte ? "rgba(0, 229, 255, 0.35)" : (escudoAtivo ? "rgba(79, 195, 247, 0.28)" : (tempoRef < imaAte ? "rgba(100, 181, 246, 0.28)" : (comboAtual >= 10 ? "rgba(255, 87, 34, 0.32)" : "rgba(255, 213, 79, 0.25)")));
-                ctx.fill(); ctx.restore();
+              function alternarPausa() {
+                if (!state.rodando || state.gameOver) return;
+                state.pausado = !state.pausado;
+                btnPausar.textContent = state.pausado ? '▶ Retomar' : '⏸ Pausar';
+                statusFoco.textContent = state.pausado ? 'Jogo pausado' : 'Em andamento • Separe os resíduos!';
               }
-              if (imagemPronta(imgL)) ctx.drawImage(imgL, lx, ly, lw, lh);
-              else { ctx.fillStyle = "#2e7d32"; ctx.fillRect(lx, ly, lw, lh); }
-              if (tempoRef < congeladoAte) { ctx.font = "22px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🧊", lx + lw / 2, ly + lh / 2); ctx.textAlign = "left"; }
-            }
-            for (const c of clones) {
-              if (c.kind === "base") {
-                const imgC = imgs.lixo[c.item - 1];
-                const cw = (imgC && imgC.naturalWidth) || 50, ch = (imgC && imgC.naturalHeight) || 50;
-                const [cx, cy] = scratchToCanvas(c.x, c.y, cw, ch);
-                if (imagemPronta(imgC)) ctx.drawImage(imgC, cx, cy, cw, ch);
-                else { ctx.fillStyle = "#fbc02d"; ctx.fillRect(cx, cy, cw, ch); }
-              } else {
-                const [cx, cy] = scratchToCanvas(c.x, c.y, 52, 52);
-                desenharEntidadeCustom(c, cx, cy, 52, 52);
+
+              function spawnItem() {
+                const modelo = CATALOGO_RESIDUOS[Math.floor(Math.random() * CATALOGO_RESIDUOS.length)];
+                const nivel = Math.min(2.4, 1 + state.pontos / 180);
+                state.itens.push({
+                  ...modelo,
+                  x: 56 + Math.random() * (canvas.width - 112),
+                  y: -26,
+                  vy: (82 + Math.random() * 28) * nivel,
+                  rot: (Math.random() - 0.5) * 0.4,
+                  vrot: (Math.random() - 0.5) * 1.8
+                });
               }
-            }
-            if (dicaVisivel) {
-              const imgD = imgs.dica[dicaFantasia - 1];
-              const dw = (imgD && imgD.naturalWidth) || 440, dh = (imgD && imgD.naturalHeight) || 60;
-              const [dx, dy] = scratchToCanvas(0, 82, dw, dh, [220, 30]);
-              if (imagemPronta(imgD)) ctx.drawImage(imgD, dx, dy, dw, dh);
-            }
-            if (bannerFase && tempoRef < bannerFase.ate) {
-              ctx.save(); ctx.fillStyle = "rgba(12, 28, 18, 0.92)"; roundRect(W / 2 - 195, H / 2 - 42, 390, 68, 12); ctx.fill();
-              ctx.strokeStyle = "#81c784"; ctx.lineWidth = 2; ctx.stroke();
-              ctx.textAlign = "center"; ctx.fillStyle = "#ffe082"; ctx.font = "bold 15px sans-serif"; ctx.fillText(bannerFase.texto, W / 2, H / 2 - 14);
-              ctx.fillStyle = "#c8e6c9"; ctx.font = "12px sans-serif"; ctx.fillText(bannerFase.subtitulo, W / 2, H / 2 + 10); ctx.restore();
-            }
-            const proxFeedbacks = [];
-            for (const fb of feedbacks) {
-              const elapsed = tempoRef - fb.criadoEm;
-              if (elapsed < 750) {
-                ctx.save(); ctx.globalAlpha = Math.max(0, 1 - (elapsed / 750)); ctx.font = "bold 15px sans-serif";
-                ctx.textAlign = "center"; ctx.fillStyle = fb.cor; ctx.fillText(fb.texto, fb.x, fb.y - (elapsed * 0.04)); ctx.restore();
-                proxFeedbacks.push(fb);
+
+              function addPopup(x, y, texto, cor = '#FFFFFF') {
+                state.popups.push({ x, y, texto, cor, vida: 1.0 });
               }
-            }
-            feedbacks = proxFeedbacks;
 
-            ctx.fillStyle = "rgba(15, 25, 18, 0.88)";
-            roundRect(8, 8, 154, 28, 8); ctx.fill(); roundRect(8, 40, 154, 28, 8); ctx.fill();
-            roundRect(W - 162, 8, 154, 28, 8); ctx.fill(); roundRect(W - 162, 40, 154, 28, 8); ctx.fill();
+              function addBurst(x, y, cor) {
+                for (let i = 0; i < 12; i++) {
+                  const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+                  const vel = 45 + Math.random() * 85;
+                  state.particulas.push({
+                    x,
+                    y,
+                    vx: Math.cos(ang) * vel,
+                    vy: Math.sin(ang) * vel - 30,
+                    r: 4 + Math.random() * 3,
+                    cor,
+                    vida: 0.65
+                  });
+                }
+              }
 
-            ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px sans-serif";
-            ctx.fillText(MODO_JOGO === "campanha" ? "♻️ Pontos: " + pontos + "/" + META_CAMPANHA : "♻️ Pontos: " + pontos, 16, 27);
-            if (MODO_JOGO === "tempo") { ctx.fillStyle = tempoRestante <= 10 ? "#ff5252" : "#80deea"; ctx.fillText("⏱️ Tempo: " + Math.ceil(tempoRestante) + "s", 16, 59); }
-            else { ctx.fillStyle = "#ffffff"; ctx.fillText("❤️ Vidas: " + vidas + (escudoAtivo ? " 🛡️" : ""), 16, 59); }
-            const mult = obterMultiplicadorCombo();
-            ctx.fillStyle = mult > 1 ? "#ffd54f" : "#ffe082";
-            ctx.fillText(mult > 1 ? "🔥 Combo " + mult + "x (" + comboAtual + ")" : "🏆 Recorde: " + recorde, W - 154, 27);
-            ctx.fillStyle = "#81c784"; ctx.fillText("🚩 Fase " + faseAtual.numero + "/5", W - 154, 59);
+              // ========================================================================
+              // DESENHO NEO-CARTOON NO CANVAS
+              // ========================================================================
+              function roundRectPath(x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, r);
+              }
 
-            if (pausado) {
-              ctx.fillStyle = "rgba(0, 0, 0, 0.62)"; ctx.fillRect(0, 0, W, H);
-              ctx.fillStyle = "#ffffff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center";
-              ctx.fillText("PAUSADO", W / 2, H / 2 - 6);
-              ctx.font = "14px sans-serif"; ctx.fillStyle = "#cfd8dc"; ctx.fillText("Toque em Continuar ou aperte P", W / 2, H / 2 + 22); ctx.textAlign = "left";
-            }
-          }
-          ctx.restore(); requestAnimationFrame(loop);
-        }
-        focarCanvas(); requestAnimationFrame(loop);
-        </script>
+              function desenharCenario(dt) {
+                const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                grad.addColorStop(0, '#7DD3FC');
+                grad.addColorStop(0.65, '#BAE6FD');
+                grad.addColorStop(1, '#E0F2FE');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.save();
+                ctx.fillStyle = '#FACC15';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(425, 52, 24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+
+                state.nuvemOffset = (state.nuvemOffset + dt * 12) % (canvas.width + 160);
+                desenharNuvem(state.nuvemOffset - 80, 62, 0.85);
+                desenharNuvem(((state.nuvemOffset + 240) % (canvas.width + 160)) - 80, 92, 0.65);
+
+                ctx.save();
+                ctx.fillStyle = '#4ADE80';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-10, 310);
+                ctx.bezierCurveTo(130, 275, 250, 325, 490, 290);
+                ctx.lineTo(490, 370);
+                ctx.lineTo(-10, 370);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#22C55E';
+                ctx.beginPath();
+                ctx.moveTo(-10, 326);
+                ctx.bezierCurveTo(160, 314, 320, 336, 490, 322);
+                ctx.lineTo(490, 370);
+                ctx.lineTo(-10, 370);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+              }
+
+              function desenharNuvem(x, y, scale) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.beginPath();
+                ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                ctx.arc(18, -6, 22, 0, Math.PI * 2);
+                ctx.arc(38, 0, 17, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+              }
+
+              function desenharLixeiraPlayer() {
+                const info = LIXEIRAS[state.tipoAtivo];
+                const x = state.playerX;
+                const y = 286;
+                const bounceScaleY = 1 + state.binBounce * 0.14;
+                const bounceScaleX = 1 - state.binBounce * 0.08;
+
+                ctx.save();
+                ctx.translate(x, y + 36);
+                ctx.scale(bounceScaleX, bounceScaleY);
+                ctx.translate(0, -36);
+
+                ctx.fillStyle = 'rgba(21, 128, 61, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(0, 44, 34, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = info.cor;
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 3.5;
+                roundRectPath(-26, -12, 52, 54, 10);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255,255,255,0.28)';
+                roundRectPath(-20, -4, 8, 38, 4);
+                ctx.fill();
+
+                ctx.fillStyle = info.clara;
+                roundRectPath(-31, -22, 62, 13, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                roundRectPath(-10, -28, 20, 7, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = INK;
+                ctx.beginPath();
+                ctx.arc(-9, 10, 3.3, 0, Math.PI * 2);
+                ctx.arc(9, 10, 3.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(-10, 9, 1.2, 0, Math.PI * 2);
+                ctx.arc(8, 9, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 2.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(0, 14, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 2.5;
+                roundRectPath(-29, 25, 58, 15, 7);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = INK;
+                ctx.font = '800 9px Nunito, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(info.nome, 0, 33);
+
+                ctx.restore();
+              }
+
+              function desenharItem(item) {
+                const info = LIXEIRAS[item.tipo];
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                ctx.rotate(item.rot);
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = info.cor;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 2.2;
+                if (item.tipo === 1) {
+                  ctx.fillStyle = '#93C5FD';
+                  roundRectPath(-9, -10, 18, 20, 3);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.beginPath();
+                  ctx.moveTo(-5, -4); ctx.lineTo(5, -4);
+                  ctx.moveTo(-5, 1); ctx.lineTo(5, 1);
+                  ctx.moveTo(-5, 6); ctx.lineTo(2, 6);
+                  ctx.stroke();
+                } else if (item.tipo === 2) {
+                  ctx.fillStyle = '#FCA5A5';
+                  roundRectPath(-7, -6, 14, 17, 4);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = '#EF4444';
+                  roundRectPath(-4, -11, 8, 5, 2);
+                  ctx.fill();
+                  ctx.stroke();
+                } else if (item.tipo === 3) {
+                  ctx.fillStyle = '#86EFAC';
+                  roundRectPath(-8, -7, 16, 18, 5);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = '#15803D';
+                  roundRectPath(-6, -11, 12, 4, 2);
+                  ctx.fill();
+                  ctx.stroke();
+                } else if (item.tipo === 4) {
+                  ctx.fillStyle = '#FACC15';
+                  roundRectPath(-7, -10, 14, 20, 4);
+                  ctx.fill();
+                  ctx.stroke();
+                } else {
+                  ctx.fillStyle = '#D97706';
+                  ctx.beginPath();
+                  ctx.arc(0, 2, 9, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = '#22C55E';
+                  ctx.beginPath();
+                  ctx.ellipse(4, -9, 5, 3, -0.4, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.stroke();
+                }
+
+                ctx.restore();
+
+                ctx.save();
+                ctx.font = '800 10px Nunito, sans-serif';
+                const w = ctx.measureText(item.nome).width + 12;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 2;
+                roundRectPath(item.x - w / 2, item.y + 23, w, 15, 7);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = INK;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(item.nome, item.x, item.y + 31);
+                ctx.restore();
+              }
+
+              function desenharHUD() {
+                ctx.save();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 3;
+                roundRectPath(12, 12, 132, 34, 17);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = INK;
+                ctx.font = '700 15px Fredoka, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`⭐ ${state.pontos} pts`, 24, 29);
+
+                roundRectPath(154, 12, 146, 34, 17);
+                ctx.fill();
+                ctx.stroke();
+
+                const coracoes = '❤️'.repeat(Math.max(0, state.vidas)) + '🤍'.repeat(Math.max(0, 3 - state.vidas));
+                ctx.font = '700 13px Nunito, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(state.combo >= 2 ? `${coracoes}  🔥${state.combo}x` : coracoes, 227, 29);
+                ctx.restore();
+              }
+
+              function desenharOverlayInicialOuFim() {
+                ctx.save();
+                ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#FEFCE8';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 4;
+                roundRectPath(54, 62, 372, 234, 24);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = state.gameOver ? '#EF4444' : '#22C55E';
+                roundRectPath(78, 78, 324, 44, 14);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '700 22px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 4;
+                const titulo = state.gameOver ? 'FIM DE JOGO!' : 'ECOGUIA ARCADE';
+                ctx.strokeText(titulo, 240, 100);
+                ctx.fillText(titulo, 240, 100);
+
+                ctx.fillStyle = INK;
+                ctx.font = '800 14px Nunito, sans-serif';
+                if (state.gameOver) {
+                  ctx.fillText(`Pontuação Final: ${state.pontos} pts  •  Recorde: ${state.recorde} pts`, 240, 148);
+                  ctx.fillText(`Combo Máximo: ${state.maxCombo}x  •  Itens Reciclados: ${state.acertos}`, 240, 172);
+                } else {
+                  ctx.fillText('Combine a cor da lixeira (teclas 1 a 5)', 240, 146);
+                  ctx.fillText('com cada resíduo antes que caia no chão!', 240, 168);
+                  ctx.fillStyle = '#15803D';
+                  ctx.fillText('1·Azul  2·Vermelho  3·Verde  4·Amarelo  5·Marrom', 240, 192);
+                }
+
+                ctx.fillStyle = '#FACC15';
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 3.5;
+                roundRectPath(145, 218, 190, 50, 25);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = INK;
+                ctx.font = '700 20px Fredoka, sans-serif';
+                ctx.fillText(state.gameOver ? '↻ JOGAR NOVAMENTE' : '▶ COMEÇAR A JOGAR', 240, 244);
+                ctx.restore();
+              }
+
+              // ========================================================================
+              // LOOP DE ATUALIZAÇÃO E RENDERIZAÇÃO
+              // ========================================================================
+              let lastTime = performance.now();
+
+              function update(dt) {
+                if (state.binBounce > 0) {
+                  state.binBounce = Math.max(0, state.binBounce - dt * 5);
+                }
+                if (state.shakeTimer > 0) {
+                  state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+                }
+
+                state.playerX += (state.targetX - state.playerX) * Math.min(1, dt * 16);
+
+                state.particulas.forEach(p => {
+                  p.x += p.vx * dt;
+                  p.y += p.vy * dt;
+                  p.vy += 220 * dt;
+                  p.vida -= dt;
+                });
+                state.particulas = state.particulas.filter(p => p.vida > 0);
+
+                state.popups.forEach(pop => {
+                  pop.y -= 36 * dt;
+                  pop.vida -= dt;
+                });
+                state.popups = state.popups.filter(pop => pop.vida > 0);
+
+                if (!state.rodando || state.pausado || state.gameOver) return;
+
+                state.spawnTimer -= dt;
+                if (state.spawnTimer <= 0) {
+                  spawnItem();
+                  state.spawnTimer = Math.max(0.75, 1.85 - state.pontos / 240);
+                }
+
+                for (let i = state.itens.length - 1; i >= 0; i--) {
+                  const item = state.itens[i];
+                  item.y += item.vy * dt;
+                  item.rot += item.vrot * dt;
+
+                  const distX = Math.abs(item.x - state.playerX);
+                  if (item.y >= 262 && item.y <= 305 && distX < 38) {
+                    if (item.tipo === state.tipoAtivo) {
+                      state.combo += 1;
+                      state.maxCombo = Math.max(state.maxCombo, state.combo);
+                      state.acertos += 1;
+                      const ganho = 10 + Math.min(20, (state.combo - 1) * 2);
+                      state.pontos += ganho;
+                      if (state.pontos > state.recorde) {
+                        state.recorde = state.pontos;
+                        localStorage.setItem('ecoguia_arcade_best', String(state.recorde));
+                      }
+                      state.binBounce = 1;
+                      somAcerto(state.combo);
+                      addBurst(item.x, 268, LIXEIRAS[item.tipo].cor);
+                      addPopup(item.x, 245, `+${ganho}`, '#15803D');
+                      checkBadges();
+                    } else {
+                      state.combo = 0;
+                      state.vidas -= 1;
+                      state.shakeTimer = 0.25;
+                      somErro();
+                      addBurst(item.x, 268, '#EF4444');
+                      addPopup(item.x, 245, `Era ${LIXEIRAS[item.tipo].nome}!`, '#B91C1C');
+                    }
+                    state.itens.splice(i, 1);
+                    continue;
+                  }
+
+                  if (item.y > 335) {
+                    state.combo = 0;
+                    state.vidas -= 1;
+                    state.shakeTimer = 0.25;
+                    somErro();
+                    addPopup(item.x, 310, 'Caiu no chão!', '#B91C1C');
+                    state.itens.splice(i, 1);
+                  }
+                }
+
+                if (state.vidas <= 0) {
+                  state.gameOver = true;
+                  state.rodando = false;
+                  statusFoco.textContent = `Fim de jogo! Pontuação: ${state.pontos} pts`;
+                  enviarPlacarSeguroParaPython(state.pontos);
+                }
+              }
+
+              function render() {
+                ctx.save();
+                if (state.shakeTimer > 0) {
+                  const dx = (Math.random() - 0.5) * 8;
+                  const dy = (Math.random() - 0.5) * 8;
+                  ctx.translate(dx, dy);
+                }
+
+                desenharCenario(0.016);
+                state.itens.forEach(desenharItem);
+                desenharLixeiraPlayer();
+
+                state.particulas.forEach(p => {
+                  ctx.save();
+                  ctx.fillStyle = p.cor;
+                  ctx.strokeStyle = INK;
+                  ctx.lineWidth = 2;
+                  ctx.beginPath();
+                  ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.restore();
+                });
+
+                state.popups.forEach(pop => {
+                  ctx.save();
+                  ctx.globalAlpha = Math.min(1, pop.vida * 1.4);
+                  ctx.font = '700 15px Fredoka, sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.strokeStyle = '#FFFFFF';
+                  ctx.lineWidth = 4;
+                  ctx.strokeText(pop.texto, pop.x, pop.y);
+                  ctx.fillStyle = pop.cor;
+                  ctx.fillText(pop.texto, pop.x, pop.y);
+                  ctx.restore();
+                });
+
+                desenharHUD();
+
+                if (state.pausado) {
+                  ctx.save();
+                  ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+                  ctx.fillRect(0, 0, canvas.width, canvas.height);
+                  ctx.fillStyle = '#FACC15';
+                  ctx.strokeStyle = INK;
+                  ctx.lineWidth = 4;
+                  roundRectPath(130, 145, 220, 64, 20);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = INK;
+                  ctx.font = '700 24px Fredoka, sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.textBaseline = 'middle';
+                  ctx.fillText('⏸ JOGO PAUSADO', 240, 177);
+                  ctx.restore();
+                } else if (!state.rodando) {
+                  desenharOverlayInicialOuFim();
+                }
+
+                ctx.restore();
+              }
+
+              function loop(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                update(dt);
+                render();
+                requestAnimationFrame(loop);
+              }
+
+              // ========================================================================
+              // CONTROLES DE TECLADO, MOUSE E TOQUE
+              // ========================================================================
+              btnLixeiras.forEach(btn => {
+                btn.addEventListener('click', () => {
+                  selecionarLixeira(btn.dataset.tipo);
+                  canvas.focus();
+                });
+              });
+
+              btnIniciar.addEventListener('click', iniciarJogo);
+              btnPausar.addEventListener('click', alternarPausa);
+              btnMute.addEventListener('click', () => {
+                muted = !muted;
+                btnMute.textContent = muted ? '🔇 Mudo' : '🔊 Som';
+              });
+
+              function moverParaPonteiro(clientX) {
+                const rect = canvas.getBoundingClientRect();
+                const relX = ((clientX - rect.left) / rect.width) * canvas.width;
+                state.targetX = Math.max(42, Math.min(canvas.width - 42, relX));
+              }
+
+              canvas.addEventListener('pointerdown', (e) => {
+                canvas.focus();
+                if (!state.rodando) {
+                  iniciarJogo();
+                  return;
+                }
+                moverParaPonteiro(e.clientX);
+              });
+
+              canvas.addEventListener('pointermove', (e) => {
+                if (!state.rodando || state.pausado) return;
+                moverParaPonteiro(e.clientX);
+              });
+
+              window.addEventListener('keydown', (e) => {
+                if (['1', '2', '3', '4', '5'].includes(e.key)) {
+                  selecionarLixeira(e.key);
+                } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                  state.targetX = Math.max(42, state.targetX - 38);
+                } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                  state.targetX = Math.min(canvas.width - 42, state.targetX + 38);
+                } else if (e.code === 'Space') {
+                  e.preventDefault();
+                  if (!state.rodando) iniciarJogo();
+                  else alternarPausa();
+                } else if (e.key === 'p' || e.key === 'P') {
+                  alternarPausa();
+                } else if (e.key === 'm' || e.key === 'M') {
+                  muted = !muted;
+                  btnMute.textContent = muted ? '🔇 Mudo' : '🔊 Som';
+                }
+              });
+
+              renderBadges();
+              requestAnimationFrame(loop);
+            })();
+          </script>
         </body>
         </html>
         """
 
-        html_jogo = (
-            html_template
-            .replace("__ASSETS_URI__", json.dumps(assets_uri))
-            .replace("__NOME_JOGADOR__", json.dumps(nome_seguro))
-            .replace("__MODO_JOGO__", json.dumps(modo_codigo))
+        html_final = html_template.replace(
+            "__NOME_JOGADOR__", json.dumps(nome_seguro)
+        ).replace(
+            "__MODO_JOGO__", json.dumps(modo_codigo)
         )
 
-        if hasattr(st, "iframe"):
-            st.iframe(html_jogo, height=655)
-        else:
-            import streamlit.components.v1 as components
-            components.html(html_jogo, height=655, scrolling=False)
+        components.html(html_final, height=660, scrolling=False)
 
     # ==========================================================================
-    # COLUNA DIREITA: TOP 5 OFICIAL (CONTAINER COM ESCOPO .st-key-ranking_panel)
+    # COLUNA DIREITA: PÓDIO TOP 5 OFICIAL
     # ==========================================================================
     with col_ranking:
         with st.container(key="ranking_panel"):
-            r_top1, r_top2 = st.columns([1.6, 1])
-            with r_top1:
-                st.markdown(
-                    "<h3 style='font-family:\"Chakra Petch\",sans-serif; margin:0; color:#fde047;'>🏆 TOP 5 OFICIAL</h3>",
-                    unsafe_allow_html=True,
-                )
-            with r_top2:
+            c_tit, c_btn = st.columns([2, 1])
+            with c_tit:
+                st.subheader("🏆 Pódio Top 5")
+            with c_btn:
                 if st.button("🔄 Atualizar", key="btn_refresh_rank", use_container_width=True):
                     st.rerun()
 
@@ -1231,86 +1653,87 @@ with aba_jogar:
                 else:
                     st.error(msg_flash)
 
-            dados_gh, _, erro_gh = ler_ranking_github()
-            if dados_gh is not None:
-                st.caption("🔒 Placar verificado no servidor • Sem duplicados.")
+            ranking, _, erro_rank = ler_ranking_github()
+            if erro_rank:
+                st.warning(erro_rank)
+            elif not ranking:
+                st.info("Nenhuma pontuação registrada ainda. Seja o 1º no pódio!")
             else:
-                st.warning(f"⚠️ Modo offline: {erro_gh}")
+                medalhas = ["🥇", "🥈", "🥉", "4º", "5º"]
+                for idx, item in enumerate(ranking):
+                    classe_tier = f"podium-{idx + 1}" if idx < 3 else ""
+                    pos = medalhas[idx] if idx < len(medalhas) else f"{idx + 1}º"
+                    nome_r = item.get("nome", "Jogador")
+                    pts_r = item.get("pontos", 0)
+                    modo_r = str(item.get("modo", "campanha")).capitalize()
+                    data_r = item.get("data", "")
 
-            ranking_atual = dados_gh if dados_gh is not None else []
-            nomes_modos = {"campanha": "Campanha", "infinito": "Infinito", "tempo": "60s"}
-
-            if not ranking_atual:
-                st.info("Nenhuma partida finalizada ainda. Jogue para inaugurar o Top 5!")
-            else:
-                medalhas = ["🥇", "🥈", "🥉"]
-                cards_html = []
-                for idx, item in enumerate(ranking_atual[:5]):
-                    pos = medalhas[idx] if idx < 3 else f"#{idx + 1}"
-                    fase_item = item.get("fase", 1)
-                    modo_item = nomes_modos.get(item.get("modo", "campanha"), "Campanha")
-                    tier_cls = f"podium-{idx + 1}" if idx < 3 else ""
-                    cards_html.append(
+                    st.html(
                         f"""
-                        <div class="podium-row {tier_cls}">
+                        <div class="podium-row {classe_tier}">
                             <div>
-                                <div style="font-weight:700; font-size:0.96rem; color:#f8fafc;">{pos} {item['nome']}</div>
-                                <div style="font-size:0.78rem; color:#86efac;">{modo_item} · Fase {fase_item}/5 • {item['data']}</div>
+                                <div style="font-size: 1rem;">{pos} <b>{nome_r}</b></div>
+                                <div style="font-size: 0.78rem; opacity: 0.8;">{modo_r} • {data_r}</div>
                             </div>
-                            <span class="podium-pts">{item['pontos']} pts</span>
+                            <div class="podium-pts">{pts_r} pts</div>
                         </div>
                         """
                     )
-                st.html("".join(cards_html))
-
 
 # ==============================================================================
 # ABA 2: ENCICLOPÉDIA "APRENDA JOGANDO"
 # ==============================================================================
 with aba_guia:
-    st.markdown(
-        "<h3 style='font-family:\"Chakra Petch\",sans-serif; color:#86efac;'>📚 Guia Oficial da Coleta Seletiva & Mecânicas Especiais</h3>",
-        unsafe_allow_html=True,
-    )
-    st.write("Consulte o destino correto de cada resíduo, seu tempo de decomposição na natureza e os bônus do jogo.")
+    st.markdown("### ♻️ Guia Rápido das Cores (Resolução CONAMA nº 275)")
+    c1, c2, c3, c4, c5 = st.columns(5)
 
-    st.markdown("### 1. Materiais Recicláveis e Orgânicos")
-    st.table(
-        [
-            {"Ícone": "🔵 1 · Papel", "Exemplos no Jogo": "Jornal, folhas, caixa de papelão limpa", "Decomposição na Natureza": "3 a 6 meses", "Observação": "Deve estar seco e sem gordura."},
-            {"Ícone": "🔴 2 · Plástico", "Exemplos no Jogo": "Garrafas plásticas e copos descartáveis", "Decomposição na Natureza": "Mais de 400 anos", "Observação": "Amasse embalagens para reduzir volume."},
-            {"Ícone": "🟢 3 · Vidro", "Exemplos no Jogo": "Garrafas e potes de conserva", "Decomposição na Natureza": "Indeterminado (+4.000 anos)", "Observação": "100% reciclável infinitas vezes."},
-            {"Ícone": "🟡 4 · Metal", "Exemplos no Jogo": "Latas de alumínio e aço", "Decomposição na Natureza": "100 a 500 anos", "Observação": "Reciclar alumínio economiza 95% de energia."},
-            {"Ícone": "🟤 5 · Orgânico", "Exemplos no Jogo": "Maçã, casca de banana, 🍕 Caixa de Pizza com gordura", "Decomposição na Natureza": "2 semanas a 1 ano", "Observação": "Vira adubo rico via compostagem."},
-        ]
-    )
-
-    c_arm, c_pwr = st.columns(2)
-    with c_arm:
+    with c1:
         st.html(
             """
             <div class="wiki-card">
-                <h4>⚠️ 2. Pegadinhas e Armadilhas</h4>
-                <ul style="padding-left:18px; line-height:1.6; color:#dcfce7; font-size:0.92rem;">
-                    <li><b>🍕 Caixa de Pizza Engordurada:</b> A gordura contamina a reciclagem do papel. Jogue na lixeira <b>Marrom (Orgânico)</b> para ganhar <b>+2 pts</b>.</li>
-                    <li><b>🔋 Pilha Tóxica (Perigo!):</b> Metais pesados contaminam o solo. <b>Desvie dela!</b> Tira <b>2 vidas</b> (ou 5s) e congela sua lixeira por 2s.</li>
-                    <li><b>🛍️ Saco de Reciclagem:</b> Ao coletar, lança <b>3 itens</b> do mesmo material no topo da tela.</li>
-                </ul>
+                <h4 style="color:#2563EB;">🔵 1. Papel</h4>
+                <p>Jornais, revistas, caixas de papelão, folhas de caderno e envelopes.</p>
+                <p style="font-size:0.85rem; color:#B91C1C;"><b>Não recicla:</b> Papel engordurado (caixa de pizza suja), papel higiênico e guardanapos usados.</p>
             </div>
             """
         )
-    with c_pwr:
+    with c2:
         st.html(
             """
             <div class="wiki-card">
-                <h4>⚡ 3. Power-Ups Coletáveis</h4>
-                <ul style="padding-left:18px; line-height:1.6; color:#dcfce7; font-size:0.92rem;">
-                    <li><b>🧲 Ímã Seletivo (5s):</b> Atrai automaticamente os lixos da cor selecionada.</li>
-                    <li><b>⏳ Eco-Freeze (6s):</b> Reduz a velocidade de queda pela metade.</li>
-                    <li><b>🛡️ Escudo Ambiental:</b> Absorve o próximo erro ou pilha tóxica sem perder vida.</li>
-                    <li><b>✨ Coringa:</b> Converte todos os lixos da tela para a cor da lixeira atual.</li>
-                    <li><b>❤️ Kit de Restauração:</b> Recupera +1 vida (aparece quando você tem ≤ 2 vidas).</li>
-                </ul>
+                <h4 style="color:#EF4444;">🔴 2. Plástico</h4>
+                <p>Garrafas PET, potes de alimentos, embalagens de produtos de limpeza e sacolas.</p>
+                <p style="font-size:0.85rem; color:#B91C1C;"><b>Dica:</b> Passe uma água rápida para tirar excesso de comida antes de descartar.</p>
+            </div>
+            """
+        )
+    with c3:
+        st.html(
+            """
+            <div class="wiki-card">
+                <h4 style="color:#15803D;">🟢 3. Vidro</h4>
+                <p>Garrafas de bebidas, potes de conserva, frascos de perfume e copos.</p>
+                <p style="font-size:0.85rem; color:#B91C1C;"><b>Atenção:</b> Espelhos, lâmpadas e porcelanas têm composição diferente e não vão aqui.</p>
+            </div>
+            """
+        )
+    with c4:
+        st.html(
+            """
+            <div class="wiki-card">
+                <h4 style="color:#CA8A04;">🟡 4. Metal</h4>
+                <p>Latinhas de alumínio, latas de aço (milho, ervilha), tampas metálicas e ferragens.</p>
+                <p style="font-size:0.85rem; color:#B91C1C;"><b>Importante:</b> Pilhas e baterias devem ir para pontos de coleta específicos.</p>
+            </div>
+            """
+        )
+    with c5:
+        st.html(
+            """
+            <div class="wiki-card">
+                <h4 style="color:#92400E;">🟤 5. Orgânico</h4>
+                <p>Cascas de frutas e legumes, restos de alimentos, borra de café e folhas secas.</p>
+                <p style="font-size:0.85rem; color:#15803D;"><b>Destino ideal:</b> Compostagem para virar adubo rico em nutrientes!</p>
             </div>
             """
         )
