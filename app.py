@@ -660,6 +660,7 @@ with aba_jogar:
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
       <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 
       <style>
         :root {
@@ -918,7 +919,7 @@ with aba_jogar:
           <div class="acoes">
             <button class="btn-mini" id="btn-continuar-save" type="button">⏩ Continuar Save</button>
             <button class="btn-mini" id="btn-iniciar-top" type="button">▶ Novo Jogo</button>
-            <button class="btn-mini" id="btn-baixar-card" type="button">📸 Card Recorde</button>
+            <button class="btn-mini" id="btn-baixar-card" type="button">📸 Card + QR Code</button>
             <button class="btn-mini" id="btn-pausar" type="button">⏸ Pausar</button>
             <button class="btn-mini" id="btn-mute" type="button">🔊 Som</button>
           </div>
@@ -1758,62 +1759,109 @@ with aba_jogar:
           }
 
           // ==================================================================
-          // GERADOR DE CARD PNG COMPARTILHÁVEL DE RECORDE
+          // GERADOR DE CARD PNG COMPARTILHÁVEL DE RECORDE + QR CODE
           // ==================================================================
           function baixarCardRecorde() {
             const c = document.createElement('canvas');
-            c.width = 720;
-            c.height = 400;
+            c.width = 820;
+            c.height = 420;
             const g = c.getContext('2d');
 
             g.fillStyle = '#E0F2FE';
-            g.fillRect(0, 0, 720, 400);
+            g.fillRect(0, 0, c.width, c.height);
 
             g.fillStyle = '#22C55E';
             g.strokeStyle = INK;
             g.lineWidth = 6;
             g.beginPath();
-            g.roundRect(24, 24, 672, 352, 28);
+            g.roundRect(22, 22, 776, 376, 28);
             g.fill();
             g.stroke();
 
             g.fillStyle = '#FEFCE8';
             g.beginPath();
-            g.roundRect(44, 96, 632, 256, 22);
+            g.roundRect(42, 94, 736, 282, 22);
             g.fill();
             g.stroke();
 
             g.fillStyle = '#FFFFFF';
-            g.font = '700 28px Fredoka, sans-serif';
+            g.font = '700 26px Fredoka, sans-serif';
             g.textAlign = 'center';
-            g.fillText('♻️ ECOGUIA ARCADE — CERTIFICADO DE RECORDE', 360, 68);
+            g.fillText('♻️ ECOGUIA ARCADE — CERTIFICADO DE RECORDE', 410, 66);
 
             const idxEvolucao = state.pontos >= 26 ? 2 : (state.pontos >= 11 ? 1 : 0);
             const tituloRank = idxEvolucao === 2 ? 'Super Guardião Eco' : (idxEvolucao === 1 ? 'Planeta Explorador' : 'Planeta Iniciante');
             const mImg = imgs.mascotes[idxEvolucao];
             if (mImg && mImg.complete && mImg.naturalWidth > 0) {
-              const s = Math.min(150 / mImg.naturalWidth, 150 / mImg.naturalHeight);
-              g.drawImage(mImg, 75, 135, mImg.naturalWidth * s, mImg.naturalHeight * s);
+              const s = Math.min(135 / mImg.naturalWidth, 135 / mImg.naturalHeight);
+              g.drawImage(mImg, 64, 155, mImg.naturalWidth * s, mImg.naturalHeight * s);
             }
 
             g.fillStyle = INK;
             g.textAlign = 'left';
-            g.font = '700 26px Fredoka, sans-serif';
-            g.fillText(`Jogador: ${NOME_JOGADOR || 'EcoHerói'}`, 255, 155);
+            g.font = '700 24px Fredoka, sans-serif';
+            g.fillText(`Jogador: ${NOME_JOGADOR || 'EcoHerói'}`, 220, 152);
 
-            g.font = '800 20px Nunito, sans-serif';
+            g.font = '800 18px Nunito, sans-serif';
             g.fillStyle = '#15803D';
-            g.fillText(`Patente: ${tituloRank}`, 255, 192);
+            g.fillText(`Patente: ${tituloRank}`, 220, 188);
 
             g.fillStyle = '#2563EB';
-            g.fillText(`Pontuação Final: ${state.pontos} pts (${MODO_JOGO.toUpperCase()})`, 255, 230);
+            g.fillText(`Pontuação: ${state.pontos} pts (${MODO_JOGO.toUpperCase()})`, 220, 224);
 
             g.fillStyle = INK;
-            g.fillText(`Recorde Pessoal: ${perfil.recordes[MODO_JOGO] || state.pontos} pts • Combo Máx: ${state.maxComboPartida}x`, 255, 268);
+            g.fillText(`Recorde: ${perfil.recordes[MODO_JOGO] || state.pontos} pts • Combo: ${state.maxComboPartida}x`, 220, 260);
 
-            g.font = '700 15px Nunito, sans-serif';
+            g.font = '700 14px Nunito, sans-serif';
             g.fillStyle = '#64748B';
-            g.fillText(`Conquistas desbloqueadas: ${(perfil.badges || []).length}/${BADGES_DEF.length}`, 255, 310);
+            g.fillText(`Conquistas: ${(perfil.badges || []).length}/${BADGES_DEF.length}`, 220, 296);
+
+            g.font = '800 13.5px Nunito, sans-serif';
+            g.fillStyle = '#1E293B';
+            g.fillText('Aponte a câmera para jogar e tentar bater!', 220, 342);
+
+            // Caixa do QR Code à direita
+            const urlJogo = 'https://coletaseletiva1.streamlit.app';
+            g.fillStyle = '#FFFFFF';
+            g.strokeStyle = INK;
+            g.lineWidth = 3.5;
+            g.beginPath();
+            g.roundRect(592, 122, 162, 224, 18);
+            g.fill();
+            g.stroke();
+
+            if (typeof qrcode !== 'undefined') {
+              const qr = qrcode(0, 'M');
+              qr.addData(urlJogo);
+              qr.make();
+              const count = qr.getModuleCount();
+              const qrSize = 132;
+              const tile = qrSize / count;
+              const startX = 607;
+              const startY = 136;
+
+              g.fillStyle = INK;
+              for (let r = 0; r < count; r++) {
+                for (let col = 0; col < count; col++) {
+                  if (qr.isDark(r, col)) {
+                    g.fillRect(
+                      startX + col * tile,
+                      startY + r * tile,
+                      Math.ceil(tile),
+                      Math.ceil(tile)
+                    );
+                  }
+                }
+              }
+            }
+
+            g.fillStyle = INK;
+            g.font = '700 13px Fredoka, sans-serif';
+            g.textAlign = 'center';
+            g.fillText('📲 ESCANEIE E JOGUE', 673, 294);
+            g.font = '700 10.5px Nunito, sans-serif';
+            g.fillStyle = '#2563EB';
+            g.fillText('coletaseletiva1.streamlit.app', 673, 316);
 
             const link = document.createElement('a');
             link.download = `recorde-ecoguia-${(NOME_JOGADOR || 'jogador').toLowerCase()}.png`;
