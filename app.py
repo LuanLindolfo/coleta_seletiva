@@ -24,6 +24,7 @@ PASTA_ASSETS = os.path.join(PASTA_RAIZ, "dependencias")
 GITHUB_TOKEN = st.secrets.get("GITHUB_TOKEN", "")
 GITHUB_REPO = st.secrets.get("GITHUB_REPO", "LuanLindolfo/coleta_seletiva")
 GITHUB_FILE_PATH = "ranking.json"
+APP_URL_DEFAULT = st.secrets.get("APP_URL", "")
 
 
 # ==============================================================================
@@ -313,13 +314,13 @@ def carregar_e_recortar_dependencias():
     img_turma = abrir_img("Turma Eco_ Evolução e Amigos.png")
     if img_turma:
         coords_mascotes = [
-            (0.09, 0.05, 0.33, 0.51),   # 0 Planeta Iniciante
-            (0.35, 0.01, 0.62, 0.51),   # 1 Planeta Explorador
-            (0.62, 0.01, 0.92, 0.52),   # 2 Super Guardião Eco
-            (0.04, 0.51, 0.27, 0.99),   # 3 Lixeirinha Verde
-            (0.27, 0.51, 0.50, 0.99),   # 4 Gotinha Azul
-            (0.50, 0.51, 0.74, 0.99),   # 5 Árvore Sabedoria
-            (0.74, 0.51, 0.96, 0.99),   # 6 Folhinha Turbo
+            (0.09, 0.05, 0.33, 0.51),
+            (0.35, 0.01, 0.62, 0.51),
+            (0.62, 0.01, 0.92, 0.52),
+            (0.04, 0.51, 0.27, 0.99),
+            (0.27, 0.51, 0.50, 0.99),
+            (0.50, 0.51, 0.74, 0.99),
+            (0.74, 0.51, 0.96, 0.99),
         ]
         for x1, y1, x2, y2 in coords_mascotes:
             rec = _recortar_relativo(img_turma, x1, y1, x2, y2, transparente=True)
@@ -935,6 +936,7 @@ with aba_jogar:
           const MODO_JOGO = __MODO_JOGO__;
           const GH_TOKEN = __GH_TOKEN__;
           const GH_REPO = __GH_REPO__;
+          const APP_URL_CONFIG = __APP_URL_DEFAULT__;
 
           const canvas = document.getElementById('game');
           const ctx = canvas.getContext('2d');
@@ -952,6 +954,27 @@ with aba_jogar:
           const bannerAvisoNome = document.getElementById('banner-aviso-nome');
 
           const INK = '#1E293B';
+
+          // ==================================================================
+          // DETECÇÃO AUTOMÁTICA DA URL OFICIAL DO APP STREAMLIT (PARA QR CODE)
+          // ==================================================================
+          function obterUrlOficialJogo() {
+            if (APP_URL_CONFIG && APP_URL_CONFIG.trim().length > 0) {
+              return APP_URL_CONFIG.trim().replace(/\/+$/, '');
+            }
+            try {
+              if (window.top && window.top.location && window.top.location.origin && !window.top.location.origin.includes('null')) {
+                return window.top.location.origin;
+              }
+            } catch (_) {}
+            try {
+              if (document.referrer) {
+                const u = new URL(document.referrer);
+                if (u.origin && !u.origin.includes('null')) return u.origin;
+              }
+            } catch (_) {}
+            return 'https://coletaseletiva.streamlit.app';
+          }
 
           // ==================================================================
           // SINTETIZADOR DE ÁUDIO WEB AUDIO API
@@ -1456,7 +1479,38 @@ with aba_jogar:
             btnPausar.textContent = state.pausado ? '▶ Retomar' : '⏸ Pausar';
           }
 
+          // ==================================================================
+          // SPAWN CONTROLADO: EVITA SOBREPOSIÇÃO E ACÚMULO EXCESSIVO NA FASE 5
+          // ==================================================================
+          function escolherPosicaoXSegura() {
+            const minX = 85;
+            const maxX = canvas.width - 85;
+            const recentesTopo = state.itens.filter((it) => it.y < 145);
+
+            let melhorX = minX + Math.random() * (maxX - minX);
+            let maiorDistancia = -1;
+
+            for (let tentativa = 0; tentativa < 14; tentativa++) {
+              const candidatoX = minX + Math.random() * (maxX - minX);
+              if (recentesTopo.length === 0) return candidatoX;
+
+              let minDist = Infinity;
+              for (const it of recentesTopo) {
+                const d = Math.abs(candidatoX - it.x);
+                if (d < minDist) minDist = d;
+              }
+              if (minDist >= 125) return candidatoX;
+              if (minDist > maiorDistancia) {
+                maiorDistancia = minDist;
+                melhorX = candidatoX;
+              }
+            }
+            return melhorX;
+          }
+
           function spawnItem(forcarNormal = false) {
+            if (state.itens.length >= 4) return;
+
             const ehEspecial = !forcarNormal && state.feverTimer <= 0 && Math.random() < 0.22;
             let modelo;
             if (ehEspecial) {
@@ -1469,12 +1523,14 @@ with aba_jogar:
               modelo = ITENS_TODOS[Math.floor(Math.random() * ITENS_TODOS.length)];
             }
 
-            const multFase = 1 + (state.faseAtual - 1) * 0.16;
+            const multFase = 1 + (state.faseAtual - 1) * 0.13;
+            const xSeguro = escolherPosicaoXSegura();
+
             state.itens.push({
               ...modelo,
-              x: 85 + Math.random() * (canvas.width - 170),
+              x: xSeguro,
               y: -30,
-              vy: (102 + Math.random() * 32) * multFase
+              vy: (98 + Math.random() * 24) * multFase
             });
           }
 
@@ -1580,7 +1636,6 @@ with aba_jogar:
           function desenharHUD() {
             ctx.save();
 
-            // 1. Pílula de Pontos + Evolução Visual do Mascote Planeta
             ctx.fillStyle = '#FFFFFF';
             ctx.strokeStyle = INK;
             ctx.lineWidth = 3;
@@ -1601,7 +1656,6 @@ with aba_jogar:
               : `⭐ ${state.pontos} pts`;
             ctx.fillText(labelPts, 62, 34);
 
-            // 2. Pílula de Vidas / Tempo / Combo
             roundRectPath(238, 12, 175, 44, 22);
             ctx.fill();
             ctx.stroke();
@@ -1615,7 +1669,6 @@ with aba_jogar:
               ctx.fillText(state.combo >= 2 ? `${coracoes} 🔥${state.combo}x` : coracoes, 325, 34);
             }
 
-            // 3. Desafio Relâmpago (Missão Ativa)
             if (state.missao) {
               ctx.fillStyle = '#FEFCE8';
               roundRectPath(canvas.width - 235, 12, 221, 44, 22);
@@ -1638,7 +1691,6 @@ with aba_jogar:
               );
             }
 
-            // 4. Timers de Fever / Power-ups
             let badgeX = 14;
             if (state.feverTimer > 0) {
               ctx.fillStyle = '#FACC15';
@@ -1681,7 +1733,6 @@ with aba_jogar:
               ctx.fillText(`🛡️ Ativo`, badgeX + 44, 79);
             }
 
-            // 5. Faixa de Transição de Fase
             if (state.avisoFaseTimer > 0 && state.avisoFaseTexto) {
               ctx.fillStyle = '#22C55E';
               roundRectPath(210, 145, 380, 44, 22);
@@ -1693,7 +1744,6 @@ with aba_jogar:
               ctx.fillText(state.avisoFaseTexto, 400, 167);
             }
 
-            // 6. Banners Educativos de Erro / Dica
             if (state.bannerErroTimer > 0 && state.bannerErroIdx >= 0) {
               drawImageProporcional(imgs.bannersErro[state.bannerErroIdx], 400, 108, 450, 82);
             } else if (state.bannerDicaTimer > 0 && state.bannerDicaIdx >= 0) {
@@ -1759,7 +1809,7 @@ with aba_jogar:
           }
 
           // ==================================================================
-          // GERADOR DE CARD PNG COMPARTILHÁVEL DE RECORDE + QR CODE
+          // GERADOR DE CARD PNG COMPARTILHÁVEL DE RECORDE + QR CODE DINÂMICO
           // ==================================================================
           function baixarCardRecorde() {
             const c = document.createElement('canvas');
@@ -1820,8 +1870,9 @@ with aba_jogar:
             g.fillStyle = '#1E293B';
             g.fillText('Aponte a câmera para jogar e tentar bater!', 220, 342);
 
-            // Caixa do QR Code à direita
-            const urlJogo = 'https://coletaseletiva1.streamlit.app';
+            const urlJogo = obterUrlOficialJogo();
+            const urlCurta = urlJogo.replace(/^https?:\/\//, '');
+
             g.fillStyle = '#FFFFFF';
             g.strokeStyle = INK;
             g.lineWidth = 3.5;
@@ -1859,9 +1910,9 @@ with aba_jogar:
             g.font = '700 13px Fredoka, sans-serif';
             g.textAlign = 'center';
             g.fillText('📲 ESCANEIE E JOGUE', 673, 294);
-            g.font = '700 10.5px Nunito, sans-serif';
+            g.font = '700 9.5px Nunito, sans-serif';
             g.fillStyle = '#2563EB';
-            g.fillText('coletaseletiva1.streamlit.app', 673, 316);
+            g.fillText(urlCurta.slice(0, 30), 673, 316);
 
             const link = document.createElement('a');
             link.download = `recorde-ecoguia-${(NOME_JOGADOR || 'jogador').toLowerCase()}.png`;
@@ -1957,18 +2008,15 @@ with aba_jogar:
             state.spawnTimer -= dt;
             if (state.spawnTimer <= 0) {
               spawnItem();
-              if (state.faseAtual >= 5 && Math.random() < 0.35) {
-                spawnItem(true);
-              }
               const intervaloBase = state.feverTimer > 0
-                ? 0.55
-                : Math.max(0.72, 1.72 - (state.faseAtual - 1) * 0.18);
+                ? 0.72
+                : Math.max(1.05, 1.78 - (state.faseAtual - 1) * 0.16);
               state.spawnTimer = intervaloBase;
             }
 
             const fatorVelocidade = state.freezeTimer > 0
               ? 0.45
-              : (state.feverTimer > 0 ? 0.78 : 1.0);
+              : (state.feverTimer > 0 ? 0.80 : 1.0);
 
             for (let i = state.itens.length - 1; i >= 0; i--) {
               const item = state.itens[i];
@@ -2225,6 +2273,7 @@ with aba_jogar:
         .replace("__MODO_JOGO__", json.dumps(modo_codigo))
         .replace("__GH_TOKEN__", json.dumps(GITHUB_TOKEN))
         .replace("__GH_REPO__", json.dumps(GITHUB_REPO))
+        .replace("__APP_URL_DEFAULT__", json.dumps(APP_URL_DEFAULT))
     )
 
     components.html(html_final, height=690, scrolling=False)
