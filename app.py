@@ -22,12 +22,12 @@ PASTA_RAIZ = os.path.dirname(os.path.abspath(__file__))
 PASTA_ASSETS = os.path.join(PASTA_RAIZ, "dependencias")
 
 GITHUB_TOKEN = st.secrets.get("GITHUB_TOKEN", "")
-GITHUB_REPO = st.secrets.get("GITHUB_REPO", "")
+GITHUB_REPO = st.secrets.get("GITHUB_REPO", "LuanLindolfo/coleta_seletiva")
 GITHUB_FILE_PATH = "ranking.json"
 
 
 # ==============================================================================
-# CAMADA DE PERSISTÊNCIA SINCRONIZADA COM .github/workflows/atualizar_podio.yml
+# LEITURA DO RANKING NO GITHUB
 # ==============================================================================
 def ler_ranking_github():
     """Lê o ranking.json da API do GitHub e retorna os 5 melhores únicos."""
@@ -67,115 +67,6 @@ def ler_ranking_github():
         return None, None, f"Erro HTTP {e.code}: {detalhe}"
     except Exception as e:
         return None, None, f"Erro de conexão com GitHub: {e}"
-
-
-def salvar_pontuacao_github(nome: str, pontos: int, fase: int, modo: str):
-    """
-    Valida conforme as regras exatas do workflow atualizar_podio.yml:
-    - campanha: 0 <= pts <= 40
-    - infinito / tempo: 0 <= pts <= 999
-    """
-    if not GITHUB_TOKEN or not GITHUB_REPO:
-        return False, "Secrets do GitHub não configurados."
-
-    modos_validos = {"campanha", "infinito", "tempo"}
-    if modo not in modos_validos:
-        modo = "campanha"
-
-    limite = 40 if modo == "campanha" else 999
-    pontos_validados = max(0, min(limite, int(pontos)))
-    fase_validada = max(1, min(5, int(fase)))
-
-    nome_limpo = (nome or "").strip()[:20]
-    if not nome_limpo:
-        return False, "Apelido inválido."
-
-    dados_atuais, sha_atual, erro = ler_ranking_github()
-    if dados_atuais is None:
-        return False, erro or "Falha ao ler ranking atual."
-
-    agora_str = datetime.now().strftime("%d/%m %H:%M")
-    dados_atuais.append(
-        {
-            "nome": nome_limpo,
-            "pontos": pontos_validados,
-            "fase": fase_validada,
-            "modo": modo,
-            "data": agora_str,
-        }
-    )
-
-    dados_atuais.sort(
-        key=lambda x: (
-            -int(x.get("pontos", 0)),
-            -int(x.get("fase", 1)),
-            x.get("data", ""),
-        )
-    )
-
-    unicos = []
-    vistos = set()
-    for item in dados_atuais:
-        chave = str(item.get("nome", "")).strip().lower()
-        if chave and chave not in vistos:
-            vistos.add(chave)
-            unicos.append(item)
-
-    top5 = unicos[:5]
-    conteudo_b64 = base64.b64encode(
-        json.dumps(top5, ensure_ascii=False, indent=2).encode("utf-8")
-    ).decode("utf-8")
-
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{GITHUB_FILE_PATH}"
-    body = {
-        "message": f"chore: registra {pontos_validados} pts de {nome_limpo} ({modo})",
-        "content": conteudo_b64,
-    }
-    if sha_atual:
-        body["sha"] = sha_atual
-
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(body).encode("utf-8"),
-        method="PUT",
-        headers={
-            "Authorization": f"Bearer {GITHUB_TOKEN}",
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            if resp.status in (200, 201):
-                return True, f"✅ {pontos_validados} pts de {nome_limpo} enviados para o Pódio!"
-            return False, f"Status inesperado do GitHub: {resp.status}"
-    except Exception as e:
-        return False, f"Erro ao salvar no GitHub: {e}"
-
-
-# Intercepta envio seguro vindo do jogo via Query Params
-if "save_score" in st.query_params:
-    try:
-        qp = st.query_params
-        token_partida = qp.get("sid", "")
-        if token_partida and token_partida != st.session_state.get("ultimo_sid_salvo"):
-            st.session_state["ultimo_sid_salvo"] = token_partida
-            nome_qp = qp.get("nome", "").strip()
-            if nome_qp:
-                st.session_state["apelido_persistido"] = nome_qp[:20]
-            ok, msg = salvar_pontuacao_github(
-                nome=nome_qp,
-                pontos=int(qp.get("pts", "0")),
-                fase=int(qp.get("fase", "1")),
-                modo=qp.get("modo", "campanha"),
-            )
-            st.session_state["flash_podio"] = (ok, msg)
-    except Exception as exc:
-        st.session_state["flash_podio"] = (False, f"Erro ao processar placar: {exc}")
-    finally:
-        st.query_params.clear()
-        st.rerun()
 
 
 # ==============================================================================
@@ -307,7 +198,6 @@ def carregar_e_recortar_dependencias():
         "Interface Eco Gamer em Português.png"
     )
     if img_ui:
-        # Corta levemente por dentro das bordas arredondadas para preencher 100% do canvas 16:9 sem faixas
         uris["bg_jogo_1"] = _pil_para_data_uri(
             _recortar_relativo(img_ui, 0.022, 0.032, 0.484, 0.382, transparente=False, aparar_borda=False),
             "JPEG",
@@ -584,7 +474,7 @@ st.html(
       .bin-5 { background: var(--eco-brown); }
 
       .st-key-ranking_panel {
-        max-width: 780px;
+        max-width: 820px;
         margin: 22px auto 0 auto;
         background: var(--cream-soft);
         border: var(--border-ink-thick);
@@ -880,7 +770,7 @@ with aba_jogar:
         #banner-status-podio {
           display: none;
           position: absolute;
-          bottom: 160px;
+          bottom: 165px;
           left: 50%;
           transform: translateX(-50%);
           background: var(--eco-yellow);
@@ -920,7 +810,6 @@ with aba_jogar:
              0px    2.5px 0 #1E293B;
           cursor: pointer;
           box-shadow: 0 5px 0 var(--ink), var(--gloss-top);
-          transition: transform 0.14s ease, filter 0.14s ease;
           text-align: center;
         }
 
@@ -931,10 +820,8 @@ with aba_jogar:
         .b5 { background: var(--eco-brown); }
 
         .btn-lixeira.ativa {
-          transform: translateY(-3px) scale(1.05);
           outline: 3.5px solid var(--eco-yellow);
           outline-offset: 2px;
-          box-shadow: 0 7px 0 var(--ink), var(--gloss-top);
           filter: brightness(1.08);
         }
 
@@ -1016,7 +903,7 @@ with aba_jogar:
         </div>
 
         <div id="banner-aviso-nome">⚠️ Digite seu apelido no campo acima para liberar o início do jogo!</div>
-        <div id="banner-status-podio">⏳ Enviando pontuação segura...</div>
+        <div id="banner-status-podio">⏳ Registrando pontuação no GitHub...</div>
 
         <div class="lixeiras-touch">
           <button type="button" class="btn-lixeira b1 ativa" data-tipo="1">1 · Papel</button>
@@ -1043,6 +930,8 @@ with aba_jogar:
           const URIS = __ASSETS_URI__;
           const NOME_JOGADOR = __NOME_JOGADOR__;
           const MODO_JOGO = __MODO_JOGO__;
+          const GH_TOKEN = __GH_TOKEN__;
+          const GH_REPO = __GH_REPO__;
 
           const canvas = document.getElementById('game');
           const ctx = canvas.getContext('2d');
@@ -1065,6 +954,15 @@ with aba_jogar:
           }
           function loadAudio(src) {
             return src ? new Audio(src) : null;
+          }
+
+          // Desenha qualquer sprite preservando 100% da proporção original (zero achatamento)
+          function drawImageProporcional(img, cx, cy, maxW, maxH) {
+            if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
+            const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+            const w = img.naturalWidth * scale;
+            const h = img.naturalHeight * scale;
+            ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
           }
 
           const imgs = {
@@ -1115,27 +1013,27 @@ with aba_jogar:
           };
 
           const ITENS_NORMAIS = [
-            { tipo: 1, nome: 'Jornal', sprite: imgs.lixo[0] },
-            { tipo: 1, nome: 'Papelão', sprite: imgs.lixo[1] },
-            { tipo: 2, nome: 'Garrafa PET', sprite: imgs.lixo[2] },
-            { tipo: 2, nome: 'Copo Plástico', sprite: imgs.lixo[3] },
-            { tipo: 3, nome: 'Garrafa Vidro', sprite: imgs.lixo[4] },
-            { tipo: 3, nome: 'Pote Vidro', sprite: imgs.lixo[5] },
-            { tipo: 4, nome: 'Latinha', sprite: imgs.lixo[6] },
-            { tipo: 4, nome: 'Lata Aço', sprite: imgs.lixo[7] },
-            { tipo: 5, nome: 'Maçã', sprite: imgs.lixo[8] },
-            { tipo: 5, nome: 'Casca Banana', sprite: imgs.lixo[9] },
-            { tipo: 5, nome: 'Pizza Suja (+2)', sprite: imgs.extras.pizza, bonus: 2 }
+            { tipo: 1, sprite: imgs.lixo[0] },
+            { tipo: 1, sprite: imgs.lixo[1] },
+            { tipo: 2, sprite: imgs.lixo[2] },
+            { tipo: 2, sprite: imgs.lixo[3] },
+            { tipo: 3, sprite: imgs.lixo[4] },
+            { tipo: 3, sprite: imgs.lixo[5] },
+            { tipo: 4, sprite: imgs.lixo[6] },
+            { tipo: 4, sprite: imgs.lixo[7] },
+            { tipo: 5, sprite: imgs.lixo[8] },
+            { tipo: 5, sprite: imgs.lixo[9] },
+            { tipo: 5, sprite: imgs.extras.pizza, bonus: 2 }
           ];
 
           const ITENS_ESPECIAIS = [
-            { tipo: 0, nome: 'Coringa ♻️', sprite: imgs.extras.coringa, especial: 'coringa' },
-            { tipo: 0, nome: 'Vida +1 ❤️', sprite: imgs.extras.vida, especial: 'vida' },
-            { tipo: 0, nome: 'Ímã 5s 🧲', sprite: imgs.extras.ima, especial: 'ima' },
-            { tipo: 0, nome: 'Escudo 🛡️', sprite: imgs.extras.escudo, especial: 'escudo' },
-            { tipo: 0, nome: 'Freeze 6s ❄️', sprite: imgs.extras.freeze, especial: 'freeze' },
-            { tipo: 0, nome: 'Saco Eco +5', sprite: imgs.extras.saco, especial: 'saco' },
-            { tipo: 0, nome: 'TÓXICO ☣️', sprite: imgs.barrilToxico, especial: 'toxico' }
+            { tipo: 0, sprite: imgs.extras.coringa, especial: 'coringa' },
+            { tipo: 0, sprite: imgs.extras.vida, especial: 'vida' },
+            { tipo: 0, sprite: imgs.extras.ima, especial: 'ima' },
+            { tipo: 0, sprite: imgs.extras.escudo, especial: 'escudo' },
+            { tipo: 0, sprite: imgs.extras.freeze, especial: 'freeze' },
+            { tipo: 0, sprite: imgs.extras.saco, especial: 'saco' },
+            { tipo: 0, sprite: imgs.barrilToxico, especial: 'toxico' }
           ];
 
           const BADGES_DEF = [
@@ -1147,27 +1045,109 @@ with aba_jogar:
 
           const unlockedBadges = new Set();
 
-          function enviarPlacarSeguroParaPython(ptsFinal, acertosFinal) {
+          function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin);
+          }
+
+          function base64ToUtf8(b64) {
+            const bin = atob(b64.replace(/\s/g, ''));
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder().decode(bytes);
+          }
+
+          // Grava diretamente no GitHub via API REST (sem bloqueio de sandbox de iframe)
+          async function registrarPontuacaoNoGitHub(ptsFinal, acertosFinal) {
             const limiteModo = MODO_JOGO === 'campanha' ? 40 : 999;
             const pts = Math.max(0, Math.min(limiteModo, Math.round(ptsFinal)));
             if (pts <= 0 || !NOME_JOGADOR) return;
 
+            if (!GH_TOKEN || !GH_REPO) {
+              bannerPodio.style.display = 'block';
+              bannerPodio.textContent = '⚠️ Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets!';
+              return;
+            }
+
             const faseAlcancada = Math.max(1, Math.min(5, Math.floor(acertosFinal / 8) + 1));
             bannerPodio.style.display = 'block';
-            bannerPodio.textContent = `⏳ Registrando ${pts} pts de ${NOME_JOGADOR} no Pódio...`;
+            bannerPodio.textContent = `⏳ Gravando ${pts} pts de ${NOME_JOGADOR} no GitHub...`;
 
-            setTimeout(() => {
-              const sid = Date.now() + '_' + Math.floor(Math.random() * 10000);
-              const alvo = window.top || window.parent;
-              const url = new URL(alvo.location.href);
-              url.searchParams.set('save_score', '1');
-              url.searchParams.set('sid', sid);
-              url.searchParams.set('nome', NOME_JOGADOR);
-              url.searchParams.set('pts', String(pts));
-              url.searchParams.set('fase', String(faseAlcancada));
-              url.searchParams.set('modo', MODO_JOGO);
-              alvo.location.assign(url.toString());
-            }, 1300);
+            const apiUrl = `https://api.github.com/repos/${GH_REPO}/contents/ranking.json`;
+            const headers = {
+              'Authorization': `Bearer ${GH_TOKEN}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json',
+              'X-GitHub-Api-Version': '2022-11-28'
+            };
+
+            try {
+              let listaAtual = [];
+              let shaAtual = null;
+
+              const getResp = await fetch(`${apiUrl}?t=${Date.now()}`, { headers, cache: 'no-store' });
+              if (getResp.ok) {
+                const payload = await getResp.json();
+                shaAtual = payload.sha;
+                const decodificado = base64ToUtf8(payload.content);
+                const parsed = JSON.parse(decodificado);
+                if (Array.isArray(parsed)) listaAtual = parsed;
+              } else if (getResp.status !== 404) {
+                throw new Error(`HTTP ${getResp.status} ao ler ranking.json`);
+              }
+
+              const agora = new Date();
+              const pad = (n) => String(n).padStart(2, '0');
+              const dataStr = `${pad(agora.getDate())}/${pad(agora.getMonth() + 1)} ${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
+
+              listaAtual.push({
+                nome: NOME_JOGADOR,
+                pontos: pts,
+                fase: faseAlcancada,
+                modo: MODO_JOGO,
+                data: dataStr
+              });
+
+              listaAtual.sort((a, b) =>
+                (Number(b.pontos) - Number(a.pontos)) ||
+                (Number(b.fase) - Number(a.fase)) ||
+                String(a.data).localeCompare(String(b.data))
+              );
+
+              const unicos = [];
+              const vistos = new Set();
+              for (const item of listaAtual) {
+                const k = String(item.nome || '').trim().toLowerCase();
+                if (k && !vistos.has(k)) {
+                  vistos.add(k);
+                  unicos.push(item);
+                }
+              }
+              const top5 = unicos.slice(0, 5);
+
+              const body = {
+                message: `chore: registra ${pts} pts de ${NOME_JOGADOR} (${MODO_JOGO})`,
+                content: utf8ToBase64(JSON.stringify(top5, null, 2))
+              };
+              if (shaAtual) body.sha = shaAtual;
+
+              const putResp = await fetch(apiUrl, {
+                method: 'PUT',
+                headers,
+                body: JSON.stringify(body)
+              });
+
+              if (!putResp.ok) {
+                throw new Error(`HTTP ${putResp.status} ao gravar ranking.json`);
+              }
+
+              bannerPodio.textContent = `✅ ${pts} pts salvos! Workflow disparado — clique em Atualizar Pódio abaixo.`;
+              statusFoco.textContent = `✅ Pontuação registrada no GitHub! Clique em "Atualizar Pódio".`;
+            } catch (err) {
+              bannerPodio.textContent = `❌ Erro ao salvar no GitHub: ${err.message}`;
+            }
           }
 
           const state = {
@@ -1195,9 +1175,7 @@ with aba_jogar:
             itens: [],
             particulas: [],
             popups: [],
-            spawnTimer: 0,
-            shakeTimer: 0,
-            binBounce: 0
+            spawnTimer: 0
           };
 
           function renderBadges() {
@@ -1222,10 +1200,7 @@ with aba_jogar:
           function selecionarLixeira(tipo) {
             const t = Number(tipo);
             if (!LIXEIRAS[t]) return;
-            if (state.tipoAtivo !== t) {
-              state.tipoAtivo = t;
-              state.binBounce = 1;
-            }
+            state.tipoAtivo = t;
             btnLixeiras.forEach(btn => {
               btn.classList.toggle('ativa', Number(btn.dataset.tipo) === t);
             });
@@ -1287,9 +1262,7 @@ with aba_jogar:
               ...modelo,
               x: 85 + Math.random() * (canvas.width - 170),
               y: -30,
-              vy: (105 + Math.random() * 35) * nivel,
-              rot: (Math.random() - 0.5) * 0.3,
-              vrot: (Math.random() - 0.5) * 1.3
+              vy: (105 + Math.random() * 35) * nivel
             });
           }
 
@@ -1336,20 +1309,15 @@ with aba_jogar:
             const info = LIXEIRAS[state.tipoAtivo];
             const sprite = imgs.lixeira[info.idx];
             const x = state.playerX;
-            const y = 372;
-            const bounceScaleY = 1 + state.binBounce * 0.14;
-            const bounceScaleX = 1 - state.binBounce * 0.08;
+            const y = 376;
 
             ctx.save();
-            ctx.translate(x, y + 44);
-            ctx.scale(bounceScaleX, bounceScaleY);
-            ctx.translate(0, -44);
 
             if (state.escudoAtivo) {
               ctx.strokeStyle = '#38BDF8';
               ctx.lineWidth = 4;
               ctx.beginPath();
-              ctx.arc(0, 4, 58, 0, Math.PI * 2);
+              ctx.arc(x, y, 56, 0, Math.PI * 2);
               ctx.stroke();
             }
 
@@ -1358,21 +1326,21 @@ with aba_jogar:
               ctx.lineWidth = 3;
               ctx.setLineDash([6, 4]);
               ctx.beginPath();
-              ctx.arc(0, 4, 65, 0, Math.PI * 2);
+              ctx.arc(x, y, 63, 0, Math.PI * 2);
               ctx.stroke();
               ctx.setLineDash([]);
             }
 
             ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
             ctx.beginPath();
-            ctx.ellipse(0, 52, 42, 9, 0, 0, Math.PI * 2);
+            ctx.ellipse(x, y + 48, 38, 8, 0, 0, Math.PI * 2);
             ctx.fill();
 
             if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-              ctx.drawImage(sprite, -45, -48, 90, 106);
+              drawImageProporcional(sprite, x, y, 96, 102);
             } else {
               ctx.fillStyle = info.cor;
-              roundRectPath(-34, -22, 68, 72, 12);
+              roundRectPath(x - 32, y - 40, 64, 80, 12);
               ctx.fill();
             }
 
@@ -1380,30 +1348,8 @@ with aba_jogar:
           }
 
           function desenharItem(item) {
-            ctx.save();
-            ctx.translate(item.x, item.y);
-            ctx.rotate(item.rot);
-
-            if (item.sprite && item.sprite.complete && item.sprite.naturalWidth > 0) {
-              const tam = item.especial === 'toxico' ? 68 : 60;
-              ctx.drawImage(item.sprite, -tam / 2, -tam / 2, tam, tam);
-            }
-            ctx.restore();
-
-            ctx.save();
-            ctx.font = '800 11.5px Nunito, sans-serif';
-            const w = ctx.measureText(item.nome).width + 14;
-            ctx.fillStyle = item.especial === 'toxico' ? '#FEE2E2' : '#FFFFFF';
-            ctx.strokeStyle = INK;
-            ctx.lineWidth = 2;
-            roundRectPath(item.x - w / 2, item.y + 30, w, 18, 9);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = item.especial === 'toxico' ? '#B91C1C' : INK;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(item.nome, item.x, item.y + 39);
-            ctx.restore();
+            const maxTam = item.especial === 'toxico' ? 68 : 60;
+            drawImageProporcional(item.sprite, item.x, item.y, maxTam, maxTam);
           }
 
           function desenharHUD() {
@@ -1467,15 +1413,9 @@ with aba_jogar:
             }
 
             if (state.bannerErroTimer > 0 && state.bannerErroIdx >= 0) {
-              const bErr = imgs.bannersErro[state.bannerErroIdx];
-              if (bErr && bErr.complete && bErr.naturalWidth > 0) {
-                ctx.drawImage(bErr, 180, 62, 440, 82);
-              }
+              drawImageProporcional(imgs.bannersErro[state.bannerErroIdx], 400, 102, 460, 86);
             } else if (state.bannerDicaTimer > 0 && state.bannerDicaIdx >= 0) {
-              const bDica = imgs.bannersDica[state.bannerDicaIdx];
-              if (bDica && bDica.complete && bDica.naturalWidth > 0) {
-                ctx.drawImage(bDica, 190, 62, 420, 78);
-              }
+              drawImageProporcional(imgs.bannersDica[state.bannerDicaIdx], 400, 102, 440, 82);
             }
 
             ctx.restore();
@@ -1531,9 +1471,7 @@ with aba_jogar:
               308
             );
 
-            if (imgs.botaoEspaco && imgs.botaoEspaco.complete && imgs.botaoEspaco.naturalWidth > 0) {
-              ctx.drawImage(imgs.botaoEspaco, 250, 342, 300, 80);
-            }
+            drawImageProporcional(imgs.botaoEspaco, 400, 382, 310, 84);
             ctx.restore();
           }
 
@@ -1545,7 +1483,7 @@ with aba_jogar:
             state.rodando = false;
             playSound(venceu ? sons.vitoria : sons.fim);
             statusFoco.textContent = `Fim de jogo! Pontuação final: ${state.pontos} pts`;
-            enviarPlacarSeguroParaPython(state.pontos, state.acertos);
+            registrarPontuacaoNoGitHub(state.pontos, state.acertos);
           }
 
           function aplicarDano(xPopup, textoErro, tipoCorreto = 0) {
@@ -1557,7 +1495,6 @@ with aba_jogar:
             }
             state.combo = 0;
             if (MODO_JOGO !== 'tempo') state.vidas -= 1;
-            state.shakeTimer = 0.25;
             playSound(sons.erro);
             addBurst(xPopup, 335, '#EF4444');
             addPopup(xPopup, 310, textoErro, '#B91C1C');
@@ -1570,8 +1507,6 @@ with aba_jogar:
           }
 
           function update(dt) {
-            if (state.binBounce > 0) state.binBounce = Math.max(0, state.binBounce - dt * 5);
-            if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
             if (state.imaTimer > 0) state.imaTimer = Math.max(0, state.imaTimer - dt);
             if (state.freezeTimer > 0) state.freezeTimer = Math.max(0, state.freezeTimer - dt);
             if (state.bannerErroTimer > 0) state.bannerErroTimer = Math.max(0, state.bannerErroTimer - dt);
@@ -1615,7 +1550,6 @@ with aba_jogar:
             for (let i = state.itens.length - 1; i >= 0; i--) {
               const item = state.itens[i];
               item.y += item.vy * fatorVelocidade * dt;
-              item.rot += item.vrot * dt;
 
               if (state.imaTimer > 0 && item.especial !== 'toxico') {
                 if (item.tipo === state.tipoAtivo || item.especial) {
@@ -1652,7 +1586,6 @@ with aba_jogar:
                   state.maxCombo = Math.max(state.maxCombo, state.combo);
                   state.acertos += 1;
 
-                  // Pontuação calibrada exatamente com os limites do workflow atualizar_podio.yml
                   let ganho = 1;
                   if (MODO_JOGO === 'campanha') {
                     ganho = 1;
@@ -1667,7 +1600,6 @@ with aba_jogar:
                     state.recorde = state.pontos;
                     localStorage.setItem('ecoguia_arcade_best', String(state.recorde));
                   }
-                  state.binBounce = 1;
                   playSound(sons.acerto);
                   addBurst(item.x, 335, LIXEIRAS[state.tipoAtivo].cor);
                   addPopup(item.x, 305, `+${ganho}`, '#15803D');
@@ -1700,11 +1632,6 @@ with aba_jogar:
 
           function render() {
             ctx.save();
-            if (state.shakeTimer > 0) {
-              const dx = (Math.random() - 0.5) * 8;
-              const dy = (Math.random() - 0.5) * 8;
-              ctx.translate(dx, dy);
-            }
 
             desenharCenario();
             state.itens.forEach(desenharItem);
@@ -1833,6 +1760,8 @@ with aba_jogar:
         html_template.replace("__ASSETS_URI__", json.dumps(assets_uri))
         .replace("__NOME_JOGADOR__", json.dumps(nome_seguro))
         .replace("__MODO_JOGO__", json.dumps(modo_codigo))
+        .replace("__GH_TOKEN__", json.dumps(GITHUB_TOKEN))
+        .replace("__GH_REPO__", json.dumps(GITHUB_REPO))
     )
 
     components.html(html_final, height=685, scrolling=False)
@@ -1847,13 +1776,6 @@ with aba_jogar:
         with c_btn:
             if st.button("🔄 Atualizar Pódio", key="btn_refresh_rank", use_container_width=True):
                 st.rerun()
-
-        if "flash_podio" in st.session_state:
-            ok_flash, msg_flash = st.session_state.pop("flash_podio")
-            if ok_flash:
-                st.success(msg_flash)
-            else:
-                st.error(msg_flash)
 
         ranking, _, erro_rank = ler_ranking_github()
         if erro_rank:
