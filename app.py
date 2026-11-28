@@ -75,7 +75,6 @@ def salvar_pontuacao_github(nome: str, pontos: int, fase: int, modo: str):
     if modo not in modos_validos:
         modo = "campanha"
 
-    # Limite ajustado para suportar a nova pontuação (10+ pts por acerto)
     if not (0 <= pontos <= 99999 and 1 <= fase <= 5):
         return False, "Pontuação fora dos limites permitidos."
 
@@ -166,19 +165,15 @@ if "save_score" in st.query_params:
 
 
 # ==============================================================================
-# DESIGN SYSTEM NEO-CARTOON / PLAYFUL UI (BLOCO 3 + BLOCO 2)
+# DESIGN SYSTEM NEO-CARTOON / PLAYFUL UI (ALINHADO E COM CORES CORRIGIDAS)
 # ==============================================================================
 st.html(
     """
-    <!-- Fontes do EcoGuia (Fredoka para títulos/botões e Nunito para textos) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
 
     <style>
-      /* ==========================================================================
-         DESIGN TOKENS — NEO-CARTOON / PLAYFUL UI (STREAMLIT ECOGUIA)
-         ========================================================================== */
       :root {
         --ink: #1E293B;
         --border-ink: 3px solid #1E293B;
@@ -198,33 +193,46 @@ st.html(
         --eco-brown: #92400E;
       }
 
-      /* Fundo principal do Streamlit (Céu diurno com padrão suave de bolinhas) */
+      /* Oculta a barra superior preta padrão do Streamlit para não cortar o topo */
+      header[data-testid="stHeader"] {
+        background: transparent !important;
+        height: 0px !important;
+      }
+      #MainMenu, footer {
+        visibility: hidden;
+      }
+
+      /* Fundo principal */
       .stApp {
         background-color: var(--sky-soft);
         background-image:
           linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 35%, #FEFCE8 100%),
           radial-gradient(rgba(30, 41, 59, 0.06) 1.5px, transparent 1.5px);
         background-size: 100% 100%, 24px 24px;
-        color: var(--ink);
+        color: var(--ink) !important;
         font-family: 'Nunito', sans-serif;
       }
 
       .block-container {
-        padding-top: 1.4rem !important;
+        max-width: 1180px !important;
+        padding-top: 1.2rem !important;
         padding-bottom: 2.2rem !important;
+        margin: 0 auto !important;
       }
 
-      /* ==========================================================================
-         1. CABEÇALHO HUD (ESTILO STICKER VERDE VIBRANTE)
-         ========================================================================== */
+      /* Força textos e labels do Streamlit a ficarem escuros sobre o fundo claro */
+      .stApp label, .stApp p, .stApp span, .stMarkdown {
+        color: var(--ink) !important;
+      }
+
+      /* Cabeçalho HUD alinhado com a largura total do container */
       .hud-header {
         width: 100%;
-        max-width: 680px;
-        margin: 0 auto 12px auto;
+        margin: 0 auto 14px auto;
         background: var(--eco-green);
         border: var(--border-ink-thick);
         border-radius: 24px;
-        padding: 14px 18px;
+        padding: 16px 24px;
         text-align: center;
         box-shadow: 0 7px 0 var(--ink), var(--gloss-top);
         box-sizing: border-box;
@@ -233,29 +241,28 @@ st.html(
       .hud-header h1 {
         font-family: 'Fredoka', sans-serif;
         font-weight: 700;
-        letter-spacing: 0.4px;
+        letter-spacing: 0.5px;
         margin: 0 0 10px 0;
-        font-size: clamp(18px, 3.6vw, 24px);
-        color: #FFFFFF;
+        font-size: clamp(1.35rem, 2.8vw, 1.9rem);
+        color: #FFFFFF !important;
         text-shadow:
           -2px -2px 0 #1E293B,
            2px -2px 0 #1E293B,
           -2px  2px 0 #1E293B,
            2px  2px 0 #1E293B,
-           0px  3.5px 0 #1E293B;
+           0px  4px 0 #1E293B;
       }
 
       .hud-header p {
         display: inline-block;
         margin: 0;
         background: var(--cream-soft);
-        color: var(--ink);
+        color: var(--ink) !important;
         border: var(--border-ink);
         border-radius: 16px;
-        padding: 7px 14px;
-        font-size: 13px;
+        padding: 7px 16px;
+        font-size: 0.88rem;
         font-weight: 800;
-        line-height: 1.6;
         box-shadow: 0 4px 0 var(--ink);
       }
 
@@ -266,38 +273,32 @@ st.html(
         border-radius: 7px;
         padding: 0 6px;
         font-family: 'Fredoka', sans-serif;
-        font-size: 12px;
+        font-size: 0.8rem;
         font-weight: 700;
-        line-height: 1.35;
-        color: var(--ink);
+        color: var(--ink) !important;
         box-shadow: 0 2px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
-        vertical-align: baseline;
       }
 
-      /* ==========================================================================
-         2. GRADE DAS 5 LIXEIRAS (PADRÃO CONAMA)
-         ========================================================================== */
+      /* Grade das 5 Lixeiras alinhada com a largura total */
       .bin-legend-grid {
         width: 100%;
-        max-width: 680px;
-        margin: 0 auto 14px auto;
+        margin: 0 auto 18px auto;
         display: grid;
         grid-template-columns: repeat(5, 1fr);
-        gap: 8px;
+        gap: 10px;
         box-sizing: border-box;
       }
 
       .bin-pill {
         font-family: 'Fredoka', sans-serif;
         font-weight: 700;
-        font-size: 13px;
+        font-size: 0.9rem;
         letter-spacing: 0.4px;
         text-align: center;
-        padding: 7px 6px;
+        padding: 9px 6px;
         border: var(--border-ink);
         border-radius: 999px;
-        color: #FFFFFF;
-        white-space: nowrap;
+        color: #FFFFFF !important;
         text-transform: uppercase;
         box-shadow: 0 4px 0 var(--ink), var(--gloss-top);
         text-shadow:
@@ -319,21 +320,7 @@ st.html(
       .bin-4 { background: var(--eco-yellow); }
       .bin-5 { background: var(--eco-brown); }
 
-      @media (max-width: 520px) {
-        .bin-legend-grid {
-          grid-template-columns: repeat(3, 1fr);
-        }
-        .bin-4 {
-          grid-column: span 1;
-        }
-        .bin-5 {
-          grid-column: span 2;
-        }
-      }
-
-      /* ==========================================================================
-         3. PAINEL DE RANKING & CONTROLES STREAMLIT
-         ========================================================================== */
+      /* Painel de Ranking */
       .st-key-ranking_panel {
         background: var(--cream-soft);
         border: var(--border-ink-thick);
@@ -343,37 +330,37 @@ st.html(
       }
 
       .st-key-ranking_panel h2,
-      .st-key-ranking_panel h3,
-      .st-key-ranking_panel p,
-      .st-key-ranking_panel label {
+      .st-key-ranking_panel h3 {
         color: var(--ink) !important;
         font-family: 'Fredoka', sans-serif !important;
+        margin-top: 0 !important;
       }
 
-      /* Botão de Atualizar Ranking */
+      /* Alertas internos do Streamlit (info/warning/success) no estilo Cartoon */
+      div[data-testid="stAlert"] {
+        background-color: #FFFFFF !important;
+        border: var(--border-ink) !important;
+        border-radius: 14px !important;
+        box-shadow: 0 4px 0 var(--ink) !important;
+        color: var(--ink) !important;
+      }
+
+      /* Botão Atualizar */
       .st-key-btn_refresh_rank button {
         font-family: 'Fredoka', sans-serif !important;
         font-weight: 700 !important;
         background: var(--eco-green) !important;
         border: var(--border-ink) !important;
         color: #FFFFFF !important;
-        text-shadow: 0 1.5px 0 var(--ink) !important;
         border-radius: 999px !important;
         box-shadow: 0 4px 0 var(--ink), var(--gloss-top) !important;
-        transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease !important;
+      }
+      .st-key-btn_refresh_rank button p {
+        color: #FFFFFF !important;
+        text-shadow: 0 1.5px 0 var(--ink) !important;
       }
 
-      .st-key-btn_refresh_rank button:hover {
-        transform: translateY(-2px) scale(1.03) !important;
-        filter: brightness(1.05) !important;
-      }
-
-      .st-key-btn_refresh_rank button:active {
-        transform: translateY(2px) !important;
-        box-shadow: 0 1px 0 var(--ink) !important;
-      }
-
-      /* Campos de Input (Apelido) e Select (Modo de Jogo) */
+      /* Inputs */
       .st-key-input_apelido input,
       .st-key-select_modo div[data-baseweb="select"] > div {
         background-color: #FFFFFF !important;
@@ -384,15 +371,11 @@ st.html(
         font-weight: 800 !important;
         box-shadow: 0 4px 0 var(--ink) !important;
       }
-
-      .st-key-input_apelido input:focus {
-        outline: 3px solid var(--eco-yellow) !important;
-        outline-offset: 1px !important;
+      .st-key-select_modo span {
+        color: var(--ink) !important;
       }
 
-      /* ==========================================================================
-         4. LINHAS DO PÓDIO (MEDALHAS OURO, PRATA E BRONZE)
-         ========================================================================== */
+      /* Linhas do Pódio */
       .podium-row {
         display: flex;
         justify-content: space-between;
@@ -402,39 +385,19 @@ st.html(
         margin-bottom: 10px;
         background: #FFFFFF;
         border: var(--border-ink);
-        color: var(--ink);
+        color: var(--ink) !important;
         font-weight: 800;
         box-shadow: 0 4px 0 var(--ink);
-        transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
-
-      .podium-row:hover {
-        transform: translateX(4px) scale(1.01);
-      }
-
-      .podium-1 {
-        background: linear-gradient(180deg, #FEF08A 0%, #FDE047 100%);
-        border: var(--border-ink);
-        box-shadow: 0 5px 0 var(--ink), var(--gloss-subtle);
-      }
-
-      .podium-2 {
-        background: linear-gradient(180deg, #F1F5F9 0%, #E2E8F0 100%);
-        border: var(--border-ink);
-        box-shadow: 0 4px 0 var(--ink), var(--gloss-subtle);
-      }
-
-      .podium-3 {
-        background: linear-gradient(180deg, #FED7AA 0%, #FDBA74 100%);
-        border: var(--border-ink);
-        box-shadow: 0 4px 0 var(--ink), var(--gloss-subtle);
-      }
+      .podium-1 { background: linear-gradient(180deg, #FEF08A 0%, #FDE047 100%); }
+      .podium-2 { background: linear-gradient(180deg, #F1F5F9 0%, #E2E8F0 100%); }
+      .podium-3 { background: linear-gradient(180deg, #FED7AA 0%, #FDBA74 100%); }
 
       .podium-pts {
         font-family: 'Fredoka', sans-serif;
         font-weight: 700;
         font-size: 1.05rem;
-        color: #FFFFFF;
+        color: #FFFFFF !important;
         background: var(--eco-blue);
         padding: 4px 12px;
         border-radius: 999px;
@@ -443,12 +406,11 @@ st.html(
         text-shadow: 0 1.5px 0 var(--ink);
       }
 
-      /* ==========================================================================
-         5. ABAS (TABS) DO STREAMLIT & CARDS EDUCATIVOS (WIKI-CARD)
-         ========================================================================== */
+      /* Abas */
       div[data-baseweb="tab-list"] {
-        gap: 8px !important;
+        gap: 10px !important;
         border-bottom: none !important;
+        margin-bottom: 8px !important;
       }
 
       button[data-baseweb="tab"] {
@@ -461,37 +423,28 @@ st.html(
         border-radius: 999px !important;
         padding: 8px 18px !important;
         box-shadow: 0 4px 0 var(--ink) !important;
-        transition: transform 0.15s ease !important;
       }
 
       button[data-baseweb="tab"][aria-selected="true"] {
         background: var(--eco-yellow) !important;
-        color: var(--ink) !important;
         transform: translateY(-2px) !important;
         box-shadow: 0 6px 0 var(--ink), var(--gloss-subtle) !important;
       }
 
+      /* Cards da Enciclopédia */
       .wiki-card {
         background: #FFFFFF;
         border: var(--border-ink);
         border-radius: 22px;
         padding: 18px;
         height: 100%;
-        color: var(--ink);
+        color: var(--ink) !important;
         font-weight: 700;
         box-shadow: 0 6px 0 var(--ink), var(--gloss-subtle);
-        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
-
-      .wiki-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 9px 0 var(--ink), var(--gloss-subtle);
-      }
-
       .wiki-card h4 {
         font-family: 'Fredoka', sans-serif;
         font-size: 1.2rem;
-        color: var(--eco-green-dark);
         margin-top: 0;
         margin-bottom: 8px;
       }
@@ -518,12 +471,90 @@ st.html(
 
 
 # ==============================================================================
+# CARREGAMENTO DAS IMAGENS E SONS DA PASTA "dependencias" EM BASE64
+# ==============================================================================
+arquivos_em_falta = []
+
+
+def asset_to_data_uri(nome_arquivo):
+    caminho = os.path.join(PASTA_ASSETS, nome_arquivo)
+    if not os.path.exists(caminho):
+        arquivos_em_falta.append(nome_arquivo)
+        return ""
+    mime, _ = mimetypes.guess_type(caminho)
+    if nome_arquivo.lower().endswith(".svg"):
+        mime = "image/svg+xml"
+    elif nome_arquivo.lower().endswith(".png"):
+        mime = "image/png"
+    elif nome_arquivo.lower().endswith(".wav"):
+        mime = "audio/wav"
+    elif not mime:
+        mime = "application/octet-stream"
+
+    with open(caminho, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("utf-8")
+    return f"data:{mime};base64,{b64}"
+
+
+cenario_jogo_nome = (
+    "693507866d39d7257377845b34fa7426.png"
+    if os.path.exists(os.path.join(PASTA_ASSETS, "693507866d39d7257377845b34fa7426.png"))
+    else "693507866d39d7257377845b34fa7426.jpg"
+)
+
+assets_uri = {
+    "bg_instrucoes": asset_to_data_uri("49c8433626dd2759e7cea2697335b886.svg"),
+    "bg_jogo": asset_to_data_uri(cenario_jogo_nome),
+    "bg_fim": asset_to_data_uri("1c3010490bfc4f7d96f7f1756c21f9de.svg"),
+    "bg_vitoria": asset_to_data_uri("7e15832ed1b37bd73d3418030b27bc8e.svg"),
+    "botao_iniciar": asset_to_data_uri("83289741ad14f2292187479156d68b15.svg"),
+    "lixeira": [
+        asset_to_data_uri("e0abe584a75ba6c8c5dbff995d9be90a.svg"),  # 1 Papel
+        asset_to_data_uri("4bfcb0e25246a5ac747ae14778b9e751.svg"),  # 2 Plástico
+        asset_to_data_uri("d610b30c19b7e082ed98d0597592531b.svg"),  # 3 Vidro
+        asset_to_data_uri("d388958fbb03f3ac73d464126f2b11f8.svg"),  # 4 Metal
+        asset_to_data_uri("506b5e3fb9f22601584dd04468c217c7.svg"),  # 5 Orgânico
+    ],
+    "lixo": [
+        asset_to_data_uri("750b6d248d55e43f035febc2ee61b693.svg"),  # 0 Papel
+        asset_to_data_uri("b2946c689f98c56cc2ada16de60018b6.svg"),  # 1 Papel
+        asset_to_data_uri("b5ac32ca01d749ce3b57e19b1ebcf8b0.svg"),  # 2 Plástico
+        asset_to_data_uri("9e6a1febff68f2f7427c406b27a378c8.svg"),  # 3 Plástico
+        asset_to_data_uri("d08c060f34f414e5d4274a1fe74c57c3.svg"),  # 4 Vidro
+        asset_to_data_uri("a380e70730f191243ddb989d1be972ea.svg"),  # 5 Vidro
+        asset_to_data_uri("c4f8588495bad0fb9cf808597db39fc3.svg"),  # 6 Metal
+        asset_to_data_uri("e78af7aec183657375aff54ad57fefa9.svg"),  # 7 Metal
+        asset_to_data_uri("80a6400b5fd9929c929a52b0aba67957.svg"),  # 8 Orgânico
+        asset_to_data_uri("b8b976c0e35ef9fe7d816751c09aabc5.svg"),  # 9 Orgânico
+    ],
+    "extras": {
+        "coringa": asset_to_data_uri("coringa.png"),
+        "vida": asset_to_data_uri("kit_restauracao.png"),
+        "ima": asset_to_data_uri("ima_seletivo.png"),
+        "escudo": asset_to_data_uri("escudo_ambiental.png"),
+        "freeze": asset_to_data_uri("eco_freeze.png"),
+        "pizza": asset_to_data_uri("caixa_pizza_realista.png"),
+        "saco": asset_to_data_uri("saco_reciclagem.png"),
+    },
+    "som_acerto": asset_to_data_uri("cfc50a412483f6aadb83adeff596052e.wav"),
+    "som_erro": asset_to_data_uri("768bd6a764ab62a6a6764e4147c3e615.wav"),
+    "som_fim": asset_to_data_uri("e3635ab50a93193e53cd16f047446add.wav"),
+    "som_vitoria": asset_to_data_uri("b8251bb11c300af3582aba1239082d41.wav"),
+}
+
+if not os.path.isdir(PASTA_ASSETS):
+    st.error(f"Pasta 'dependencias' não encontrada em: {PASTA_ASSETS}")
+elif arquivos_em_falta:
+    st.warning(f"Arquivos ausentes ({len(arquivos_em_falta)}): " + ", ".join(arquivos_em_falta))
+
+
+# ==============================================================================
 # ABAS PRINCIPAIS: JOGO + PÓDIO | ENCICLOPÉDIA "APRENDA JOGANDO"
 # ==============================================================================
 aba_jogar, aba_guia = st.tabs(["🎮 Jogar & Pódio Oficial", "📚 Enciclopédia: Aprenda Jogando"])
 
 with aba_jogar:
-    col_jogo, col_ranking = st.columns([1.75, 1], gap="large")
+    col_jogo, col_ranking = st.columns([1.65, 1], gap="large")
 
     with col_jogo:
         c_nome, c_modo = st.columns([1.1, 1])
@@ -553,24 +584,18 @@ with aba_jogar:
             else ("infinito" if "Infinito" in modo_label else "tempo")
         )
 
-        # BLOCO 1: HTML DO JOGO ECOGUIA ARCADE
+        # HTML DO JOGO COM A MOLDURA NEO-CARTOON + IMAGENS E SONS DE "dependencias"
         html_template = """
         <!DOCTYPE html>
         <html lang="pt-BR">
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-          <title>EcoGuia Arcade — Coleta Seletiva</title>
-
-          <!-- Google Fonts: Fredoka (títulos/botões) e Nunito (textos) -->
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
           <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
 
           <style>
-            /* ==========================================================================
-               DESIGN TOKENS — NEO-CARTOON / PLAYFUL UI (ECOGUIA)
-               ========================================================================== */
             :root {
               --ink: #1E293B;
               --border-ink: 3px solid #1E293B;
@@ -580,7 +605,6 @@ with aba_jogar:
               --cream-bg: #FEFCE8;
 
               --eco-green: #22C55E;
-              --eco-green-dark: #15803D;
               --eco-blue: #2563EB;
               --eco-red: #EF4444;
               --eco-yellow: #FACC15;
@@ -595,7 +619,7 @@ with aba_jogar:
 
             body {
               margin: 0;
-              padding: 8px;
+              padding: 4px 4px 12px 4px;
               background: transparent;
               display: flex;
               flex-direction: column;
@@ -603,31 +627,30 @@ with aba_jogar:
               font-family: 'Nunito', sans-serif;
               color: var(--ink);
               touch-action: manipulation;
-              overflow-x: hidden;
+              overflow: hidden;
             }
 
             .game-wrapper {
               position: relative;
               width: 100%;
-              max-width: 680px;
+              max-width: 100%;
               display: flex;
               flex-direction: column;
               align-items: center;
               background: var(--cream-bg);
               border: var(--border-ink-thick);
-              border-radius: 28px;
+              border-radius: 26px;
               padding: 12px;
-              box-shadow: 0 9px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.7);
+              box-shadow: 0 8px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.7);
             }
 
-            /* Moldura estilo Sticker / Cartão Cartoon para o Canvas */
             .canvas-frame {
               width: 100%;
               border: var(--border-ink-thick);
-              border-radius: 22px;
+              border-radius: 20px;
               background: #7DD3FC;
               padding: 4px;
-              box-shadow: 0 7px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.45);
+              box-shadow: 0 6px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.45);
               overflow: hidden;
             }
 
@@ -635,14 +658,13 @@ with aba_jogar:
               width: 100%;
               height: auto;
               aspect-ratio: 4 / 3;
-              background: #BAE6FD;
-              border-radius: 16px;
+              background: #1b2a1e;
+              border-radius: 14px;
               outline: none;
               touch-action: none;
               display: block;
             }
 
-            /* Banner de Status / Pódio estilo Etiqueta Adesiva */
             #banner-status-podio {
               display: none;
               position: absolute;
@@ -662,7 +684,6 @@ with aba_jogar:
               white-space: nowrap;
             }
 
-            /* Botões das 5 Lixeiras (CONAMA) */
             .lixeiras-touch {
               display: grid;
               grid-template-columns: repeat(5, 1fr);
@@ -690,10 +711,6 @@ with aba_jogar:
               box-shadow: 0 5px 0 var(--ink), var(--gloss-top);
               transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
               text-align: center;
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              gap: 2px;
             }
 
             .b1 { background: var(--eco-blue); }
@@ -709,7 +726,7 @@ with aba_jogar:
 
             .btn-lixeira:active {
               transform: translateY(3px) scale(0.97);
-              box-shadow: 0 2px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+              box-shadow: 0 2px 0 var(--ink);
             }
 
             .btn-lixeira.ativa {
@@ -720,7 +737,6 @@ with aba_jogar:
               filter: brightness(1.08);
             }
 
-            /* Barra Inferior de Controle */
             .barra-inferior {
               margin-top: 12px;
               width: 100%;
@@ -772,7 +788,7 @@ with aba_jogar:
               font-weight: 700;
               cursor: pointer;
               box-shadow: 0 3px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.7);
-              transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+              transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
             }
 
             #btn-iniciar-top {
@@ -781,20 +797,9 @@ with aba_jogar:
               text-shadow: 0 1.5px 0 var(--ink);
             }
 
-            .btn-mini:hover {
-              transform: translateY(-1.5px) scale(1.03);
-            }
-
             .btn-mini:active {
               transform: translateY(2px);
               box-shadow: 0 1px 0 var(--ink);
-            }
-
-            /* Faixa de Conquistas / Medalhas estilo Sticker */
-            @keyframes popBadge {
-              0% { transform: scale(0.88); }
-              60% { transform: scale(1.08); }
-              100% { transform: scale(1); }
             }
 
             .badges-strip {
@@ -810,32 +815,19 @@ with aba_jogar:
               font-family: 'Fredoka', sans-serif;
               font-size: 12px;
               font-weight: 600;
-              padding: 5px 12px;
+              padding: 4px 11px;
               border-radius: 999px;
               background: #E2E8F0;
-              border: 2.5px dashed #64748B;
+              border: 2px dashed #64748B;
               color: #475569;
-              transition: all 0.25s ease;
             }
 
             .badge-pill.unlocked {
               background: var(--eco-yellow);
-              border: 2.5px solid var(--ink);
+              border: 2px solid var(--ink);
               color: var(--ink);
               font-weight: 700;
-              box-shadow: 0 3px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.6);
-              animation: popBadge 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-            }
-
-            @media (max-width: 460px) {
-              .btn-lixeira {
-                font-size: 12px;
-                padding: 9px 2px;
-                border-radius: 13px;
-              }
-              .barra-inferior {
-                justify-content: center;
-              }
+              box-shadow: 0 3px 0 var(--ink);
             }
           </style>
         </head>
@@ -869,6 +861,7 @@ with aba_jogar:
 
           <script>
             (() => {
+              const URIS = __ASSETS_URI__;
               const NOME_JOGADOR = __NOME_JOGADOR__;
               const MODO_JOGO = __MODO_JOGO__;
 
@@ -885,30 +878,79 @@ with aba_jogar:
 
               const INK = '#1E293B';
 
-              // Configuração das 5 lixeiras CONAMA
-              const LIXEIRAS = {
-                1: { nome: 'PAPEL', cor: '#2563EB', clara: '#60A5FA', escura: '#1D4ED8' },
-                2: { nome: 'PLÁSTICO', cor: '#EF4444', clara: '#F87171', escura: '#B91C1C' },
-                3: { nome: 'VIDRO', cor: '#22C55E', clara: '#4ADE80', escura: '#15803D' },
-                4: { nome: 'METAL', cor: '#FACC15', clara: '#FEF08A', escura: '#CA8A04' },
-                5: { nome: 'ORGÂNICO', cor: '#92400E', clara: '#B45309', escura: '#451A03' }
+              // Carregamento das imagens e sons originais da pasta "dependencias"
+              function loadImg(src) {
+                const img = new Image();
+                if (src) img.src = src;
+                return img;
+              }
+              function loadAudio(src) {
+                return src ? new Audio(src) : null;
+              }
+
+              const imgs = {
+                bg: {
+                  instrucoes: loadImg(URIS.bg_instrucoes),
+                  jogo: loadImg(URIS.bg_jogo),
+                  fim: loadImg(URIS.bg_fim),
+                  vitoria: loadImg(URIS.bg_vitoria),
+                },
+                botao: loadImg(URIS.botao_iniciar),
+                lixeira: (URIS.lixeira || []).map(loadImg),
+                lixo: (URIS.lixo || []).map(loadImg),
+                extras: {
+                  coringa: loadImg(URIS.extras?.coringa),
+                  vida: loadImg(URIS.extras?.vida),
+                  ima: loadImg(URIS.extras?.ima),
+                  escudo: loadImg(URIS.extras?.escudo),
+                  freeze: loadImg(URIS.extras?.freeze),
+                  pizza: loadImg(URIS.extras?.pizza),
+                  saco: loadImg(URIS.extras?.saco),
+                }
               };
 
-              // Catálogo de resíduos educativos
+              const sons = {
+                acerto: loadAudio(URIS.som_acerto),
+                erro: loadAudio(URIS.som_erro),
+                fim: loadAudio(URIS.som_fim),
+                vitoria: loadAudio(URIS.som_vitoria),
+              };
+
+              let muted = false;
+              function playSound(aud) {
+                if (!aud || muted) return;
+                try {
+                  aud.currentTime = 0;
+                  aud.play().catch(() => {});
+                } catch (_) {}
+              }
+
+              // Configuração das 5 lixeiras CONAMA
+              const LIXEIRAS = {
+                1: { nome: 'PAPEL', cor: '#2563EB', idx: 0 },
+                2: { nome: 'PLÁSTICO', cor: '#EF4444', idx: 1 },
+                3: { nome: 'VIDRO', cor: '#22C55E', idx: 2 },
+                4: { nome: 'METAL', cor: '#FACC15', idx: 3 },
+                5: { nome: 'ORGÂNICO', cor: '#92400E', idx: 4 }
+              };
+
+              // Catálogo usando os sprites reais da pasta "dependencias"
               const CATALOGO_RESIDUOS = [
-                { tipo: 1, nome: 'Jornal', forma: 'jornal' },
-                { tipo: 1, nome: 'Caixa Papelão', forma: 'caixa' },
-                { tipo: 2, nome: 'Garrafa PET', forma: 'pet' },
-                { tipo: 2, nome: 'Copo Plástico', forma: 'copo' },
-                { tipo: 3, nome: 'Pote de Vidro', forma: 'pote' },
-                { tipo: 3, nome: 'Garrafa Vidro', forma: 'garrafa_vidro' },
-                { tipo: 4, nome: 'Latinha', forma: 'lata' },
-                { tipo: 4, nome: 'Lata de Aço', forma: 'conserva' },
-                { tipo: 5, nome: 'Casca Banana', forma: 'banana' },
-                { tipo: 5, nome: 'Resto Maçã', forma: 'maca' }
+                { tipo: 1, nome: 'Papel', sprite: imgs.lixo[0] },
+                { tipo: 1, nome: 'Papelão', sprite: imgs.lixo[1] },
+                { tipo: 2, nome: 'Plástico', sprite: imgs.lixo[2] },
+                { tipo: 2, nome: 'Embalagem', sprite: imgs.lixo[3] },
+                { tipo: 3, nome: 'Vidro', sprite: imgs.lixo[4] },
+                { tipo: 3, nome: 'Garrafa Vidro', sprite: imgs.lixo[5] },
+                { tipo: 4, nome: 'Metal', sprite: imgs.lixo[6] },
+                { tipo: 4, nome: 'Latinha', sprite: imgs.lixo[7] },
+                { tipo: 5, nome: 'Orgânico', sprite: imgs.lixo[8] },
+                { tipo: 5, nome: 'Resto Alimento', sprite: imgs.lixo[9] },
+                { tipo: 5, nome: 'Pizza Suja', sprite: imgs.extras.pizza },
+                { tipo: 0, nome: 'Coringa ♻️', sprite: imgs.extras.coringa, especial: 'coringa' },
+                { tipo: 0, nome: 'Vida +1 ❤️', sprite: imgs.extras.vida, especial: 'vida' }
               ];
 
-              // Medalhas desbloqueáveis
               const BADGES_DEF = [
                 { id: 'primeiro', label: '🌱 1ª Coleta', req: (s) => s.acertos >= 1 },
                 { id: 'combo5', label: '⚡ Combo 5x', req: (s) => s.maxCombo >= 5 },
@@ -918,7 +960,6 @@ with aba_jogar:
 
               const unlockedBadges = new Set();
 
-              // Envio seguro de placar para o backend Python (Streamlit)
               function enviarPlacarSeguroParaPython(ptsFinal) {
                 const pts = Math.max(0, Math.round(ptsFinal));
                 if (pts <= 0) return;
@@ -944,50 +985,11 @@ with aba_jogar:
                 }, 1400);
               }
 
-              // Áudio sintetizado leve (Web Audio API)
-              let audioCtx = null;
-              let muted = false;
-
-              function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.12) {
-                if (muted) return;
-                try {
-                  if (!audioCtx) {
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                  }
-                  if (audioCtx.state === 'suspended') audioCtx.resume();
-                  const osc = audioCtx.createOscillator();
-                  const gain = audioCtx.createGain();
-                  osc.type = type;
-                  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                  gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-                  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-                  osc.connect(gain);
-                  gain.connect(audioCtx.destination);
-                  osc.start();
-                  osc.stop(audioCtx.currentTime + duration);
-                } catch (_) {}
-              }
-
-              function somAcerto(combo) {
-                const base = Math.min(880, 440 + combo * 35);
-                playTone(base, 'triangle', 0.11, 0.14);
-                setTimeout(() => playTone(base * 1.25, 'triangle', 0.14, 0.12), 55);
-              }
-
-              function somErro() {
-                playTone(190, 'sawtooth', 0.18, 0.13);
-                setTimeout(() => playTone(140, 'sawtooth', 0.22, 0.13), 80);
-              }
-
-              function somTroca() {
-                playTone(520, 'sine', 0.06, 0.08);
-              }
-
-              // Estado do Jogo
               const state = {
                 rodando: false,
                 pausado: false,
                 gameOver: false,
+                vitoria: false,
                 tipoAtivo: 1,
                 playerX: 240,
                 targetX: 240,
@@ -997,11 +999,11 @@ with aba_jogar:
                 combo: 0,
                 maxCombo: 0,
                 acertos: 0,
+                tempoRestante: 60,
                 itens: [],
                 particulas: [],
                 popups: [],
                 spawnTimer: 0,
-                nuvemOffset: 0,
                 shakeTimer: 0,
                 binBounce: 0
               };
@@ -1019,7 +1021,7 @@ with aba_jogar:
                   if (!unlockedBadges.has(b.id) && b.req(state)) {
                     unlockedBadges.add(b.id);
                     mudou = true;
-                    addPopup(state.playerX, 235, `Medalha: ${b.label}!`, '#FACC15');
+                    addPopup(state.playerX, 230, `Medalha: ${b.label}!`, '#FACC15');
                   }
                 });
                 if (mudou) renderBadges();
@@ -1031,7 +1033,6 @@ with aba_jogar:
                 if (state.tipoAtivo !== t) {
                   state.tipoAtivo = t;
                   state.binBounce = 1;
-                  somTroca();
                 }
                 btnLixeiras.forEach(btn => {
                   btn.classList.toggle('ativa', Number(btn.dataset.tipo) === t);
@@ -1043,18 +1044,20 @@ with aba_jogar:
                 state.rodando = true;
                 state.pausado = false;
                 state.gameOver = false;
+                state.vitoria = false;
                 state.pontos = 0;
                 state.vidas = 3;
                 state.combo = 0;
                 state.maxCombo = 0;
                 state.acertos = 0;
+                state.tempoRestante = 60;
                 state.itens = [];
                 state.particulas = [];
                 state.popups = [];
                 state.spawnTimer = 0.4;
                 btnIniciar.textContent = '↻ Reiniciar';
                 btnPausar.textContent = '⏸ Pausar';
-                statusFoco.textContent = 'Teclas 1-5 mudam a cor • ← → ou toque movem';
+                statusFoco.textContent = 'Teclas 1-5 mudam a lixeira • ← → ou toque movem';
                 canvas.focus();
                 spawnItem();
               }
@@ -1074,8 +1077,8 @@ with aba_jogar:
                   x: 56 + Math.random() * (canvas.width - 112),
                   y: -26,
                   vy: (82 + Math.random() * 28) * nivel,
-                  rot: (Math.random() - 0.5) * 0.4,
-                  vrot: (Math.random() - 0.5) * 1.8
+                  rot: (Math.random() - 0.5) * 0.35,
+                  vrot: (Math.random() - 0.5) * 1.4
                 });
               }
 
@@ -1088,8 +1091,7 @@ with aba_jogar:
                   const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
                   const vel = 45 + Math.random() * 85;
                   state.particulas.push({
-                    x,
-                    y,
+                    x, y,
                     vx: Math.cos(ang) * vel,
                     vy: Math.sin(ang) * vel - 30,
                     r: 4 + Math.random() * 3,
@@ -1099,78 +1101,26 @@ with aba_jogar:
                 }
               }
 
-              // ========================================================================
-              // DESENHO NEO-CARTOON NO CANVAS
-              // ========================================================================
               function roundRectPath(x, y, w, h, r) {
                 ctx.beginPath();
                 ctx.roundRect(x, y, w, h, r);
               }
 
-              function desenharCenario(dt) {
-                const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                grad.addColorStop(0, '#7DD3FC');
-                grad.addColorStop(0.65, '#BAE6FD');
-                grad.addColorStop(1, '#E0F2FE');
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                ctx.save();
-                ctx.fillStyle = '#FACC15';
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(425, 52, 24, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-                ctx.restore();
-
-                state.nuvemOffset = (state.nuvemOffset + dt * 12) % (canvas.width + 160);
-                desenharNuvem(state.nuvemOffset - 80, 62, 0.85);
-                desenharNuvem(((state.nuvemOffset + 240) % (canvas.width + 160)) - 80, 92, 0.65);
-
-                ctx.save();
-                ctx.fillStyle = '#4ADE80';
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 3.5;
-                ctx.beginPath();
-                ctx.moveTo(-10, 310);
-                ctx.bezierCurveTo(130, 275, 250, 325, 490, 290);
-                ctx.lineTo(490, 370);
-                ctx.lineTo(-10, 370);
-                ctx.closePath();
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = '#22C55E';
-                ctx.beginPath();
-                ctx.moveTo(-10, 326);
-                ctx.bezierCurveTo(160, 314, 320, 336, 490, 322);
-                ctx.lineTo(490, 370);
-                ctx.lineTo(-10, 370);
-                ctx.closePath();
-                ctx.fill();
-                ctx.stroke();
-                ctx.restore();
-              }
-
-              function desenharNuvem(x, y, scale) {
-                ctx.save();
-                ctx.translate(x, y);
-                ctx.scale(scale, scale);
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-                ctx.beginPath();
-                ctx.arc(0, 0, 18, 0, Math.PI * 2);
-                ctx.arc(18, -6, 22, 0, Math.PI * 2);
-                ctx.arc(38, 0, 17, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
+              function desenharCenario() {
+                const bg = imgs.bg.jogo;
+                if (bg && bg.complete && bg.naturalWidth > 0) {
+                  ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
+                } else {
+                  ctx.fillStyle = '#BAE6FD';
+                  ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
               }
 
               function desenharLixeiraPlayer() {
                 const info = LIXEIRAS[state.tipoAtivo];
+                const sprite = imgs.lixeira[info.idx];
                 const x = state.playerX;
-                const y = 286;
+                const y = 292;
                 const bounceScaleY = 1 + state.binBounce * 0.14;
                 const bounceScaleX = 1 - state.binBounce * 0.08;
 
@@ -1179,154 +1129,89 @@ with aba_jogar:
                 ctx.scale(bounceScaleX, bounceScaleY);
                 ctx.translate(0, -36);
 
-                ctx.fillStyle = 'rgba(21, 128, 61, 0.45)';
+                // Sombra no chão
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
                 ctx.beginPath();
                 ctx.ellipse(0, 44, 34, 7, 0, 0, Math.PI * 2);
                 ctx.fill();
 
-                ctx.fillStyle = info.cor;
+                // Desenha o SVG da lixeira da pasta dependencias
+                if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+                  ctx.drawImage(sprite, -34, -36, 68, 82);
+                } else {
+                  ctx.fillStyle = info.cor;
+                  ctx.strokeStyle = INK;
+                  ctx.lineWidth = 3.5;
+                  roundRectPath(-26, -12, 52, 54, 10);
+                  ctx.fill();
+                  ctx.stroke();
+                }
+
+                // Etiqueta de identificação abaixo da lixeira
+                ctx.fillStyle = '#FFFFFF';
                 ctx.strokeStyle = INK;
-                ctx.lineWidth = 3.5;
-                roundRectPath(-26, -12, 52, 54, 10);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = 'rgba(255,255,255,0.28)';
-                roundRectPath(-20, -4, 8, 38, 4);
-                ctx.fill();
-
-                ctx.fillStyle = info.clara;
-                roundRectPath(-31, -22, 62, 13, 6);
-                ctx.fill();
-                ctx.stroke();
-
-                roundRectPath(-10, -28, 20, 7, 4);
+                ctx.lineWidth = 2.5;
+                roundRectPath(-30, 34, 60, 16, 8);
                 ctx.fill();
                 ctx.stroke();
 
                 ctx.fillStyle = INK;
-                ctx.beginPath();
-                ctx.arc(-9, 10, 3.3, 0, Math.PI * 2);
-                ctx.arc(9, 10, 3.3, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = '#FFFFFF';
-                ctx.beginPath();
-                ctx.arc(-10, 9, 1.2, 0, Math.PI * 2);
-                ctx.arc(8, 9, 1.2, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 2.5;
-                ctx.lineCap = 'round';
-                ctx.beginPath();
-                ctx.arc(0, 14, 6, 0.15 * Math.PI, 0.85 * Math.PI);
-                ctx.stroke();
-
-                ctx.fillStyle = '#FFFFFF';
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 2.5;
-                roundRectPath(-29, 25, 58, 15, 7);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = INK;
-                ctx.font = '800 9px Nunito, sans-serif';
+                ctx.font = '800 9.5px Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(info.nome, 0, 33);
+                ctx.fillText(info.nome, 0, 42);
 
                 ctx.restore();
               }
 
               function desenharItem(item) {
-                const info = LIXEIRAS[item.tipo];
+                const info = LIXEIRAS[item.tipo] || { cor: '#FACC15' };
                 ctx.save();
                 ctx.translate(item.x, item.y);
                 ctx.rotate(item.rot);
 
-                ctx.fillStyle = '#FFFFFF';
+                // Sticker circular branco de destaque para contraste no cenário
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 3;
                 ctx.beginPath();
-                ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                ctx.arc(0, 0, 24, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.stroke();
 
                 ctx.strokeStyle = info.cor;
-                ctx.lineWidth = 3;
+                ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                ctx.arc(0, 0, 20, 0, Math.PI * 2);
                 ctx.stroke();
 
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 2.2;
-                if (item.tipo === 1) {
-                  ctx.fillStyle = '#93C5FD';
-                  roundRectPath(-9, -10, 18, 20, 3);
-                  ctx.fill();
-                  ctx.stroke();
-                  ctx.beginPath();
-                  ctx.moveTo(-5, -4); ctx.lineTo(5, -4);
-                  ctx.moveTo(-5, 1); ctx.lineTo(5, 1);
-                  ctx.moveTo(-5, 6); ctx.lineTo(2, 6);
-                  ctx.stroke();
-                } else if (item.tipo === 2) {
-                  ctx.fillStyle = '#FCA5A5';
-                  roundRectPath(-7, -6, 14, 17, 4);
-                  ctx.fill();
-                  ctx.stroke();
-                  ctx.fillStyle = '#EF4444';
-                  roundRectPath(-4, -11, 8, 5, 2);
-                  ctx.fill();
-                  ctx.stroke();
-                } else if (item.tipo === 3) {
-                  ctx.fillStyle = '#86EFAC';
-                  roundRectPath(-8, -7, 16, 18, 5);
-                  ctx.fill();
-                  ctx.stroke();
-                  ctx.fillStyle = '#15803D';
-                  roundRectPath(-6, -11, 12, 4, 2);
-                  ctx.fill();
-                  ctx.stroke();
-                } else if (item.tipo === 4) {
-                  ctx.fillStyle = '#FACC15';
-                  roundRectPath(-7, -10, 14, 20, 4);
-                  ctx.fill();
-                  ctx.stroke();
-                } else {
-                  ctx.fillStyle = '#D97706';
-                  ctx.beginPath();
-                  ctx.arc(0, 2, 9, 0, Math.PI * 2);
-                  ctx.fill();
-                  ctx.stroke();
-                  ctx.fillStyle = '#22C55E';
-                  ctx.beginPath();
-                  ctx.ellipse(4, -9, 5, 3, -0.4, 0, Math.PI * 2);
-                  ctx.fill();
-                  ctx.stroke();
+                // Desenha o sprite SVG/PNG do resíduo
+                if (item.sprite && item.sprite.complete && item.sprite.naturalWidth > 0) {
+                  ctx.drawImage(item.sprite, -18, -18, 36, 36);
                 }
 
                 ctx.restore();
 
+                // Tag com o nome do item
                 ctx.save();
                 ctx.font = '800 10px Nunito, sans-serif';
                 const w = ctx.measureText(item.nome).width + 12;
                 ctx.fillStyle = '#FFFFFF';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 2;
-                roundRectPath(item.x - w / 2, item.y + 23, w, 15, 7);
+                roundRectPath(item.x - w / 2, item.y + 25, w, 15, 7);
                 ctx.fill();
                 ctx.stroke();
                 ctx.fillStyle = INK;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(item.nome, item.x, item.y + 31);
+                ctx.fillText(item.nome, item.x, item.y + 33);
                 ctx.restore();
               }
 
               function desenharHUD() {
                 ctx.save();
+                // Pílula de Pontos
                 ctx.fillStyle = '#FFFFFF';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 3;
@@ -1340,22 +1225,37 @@ with aba_jogar:
                 ctx.textBaseline = 'middle';
                 ctx.fillText(`⭐ ${state.pontos} pts`, 24, 29);
 
-                roundRectPath(154, 12, 146, 34, 17);
+                // Pílula de Vidas / Tempo e Combo
+                roundRectPath(154, 12, 156, 34, 17);
                 ctx.fill();
                 ctx.stroke();
 
                 const coracoes = '❤️'.repeat(Math.max(0, state.vidas)) + '🤍'.repeat(Math.max(0, 3 - state.vidas));
                 ctx.font = '700 13px Nunito, sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText(state.combo >= 2 ? `${coracoes}  🔥${state.combo}x` : coracoes, 227, 29);
+                if (MODO_JOGO === 'tempo') {
+                  ctx.fillText(`⏱️ ${Math.ceil(state.tempoRestante)}s  🔥${state.combo}x`, 232, 29);
+                } else {
+                  ctx.fillText(state.combo >= 2 ? `${coracoes}  🔥${state.combo}x` : coracoes, 232, 29);
+                }
                 ctx.restore();
               }
 
               function desenharOverlayInicialOuFim() {
                 ctx.save();
-                ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+                // Tenta usar as telas de fundo originais (instruções / fim / vitória)
+                const telaImg = state.gameOver
+                  ? (state.vitoria ? imgs.bg.vitoria : imgs.bg.fim)
+                  : imgs.bg.instrucoes;
+
+                if (telaImg && telaImg.complete && telaImg.naturalWidth > 0) {
+                  ctx.drawImage(telaImg, 0, 0, canvas.width, canvas.height);
+                }
+
+                ctx.fillStyle = 'rgba(30, 41, 59, 0.42)';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+                // Cartão Central Estilo Sticker EcoGuia
                 ctx.fillStyle = '#FEFCE8';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 4;
@@ -1363,7 +1263,7 @@ with aba_jogar:
                 ctx.fill();
                 ctx.stroke();
 
-                ctx.fillStyle = state.gameOver ? '#EF4444' : '#22C55E';
+                ctx.fillStyle = state.gameOver ? (state.vitoria ? '#22C55E' : '#EF4444') : '#22C55E';
                 roundRectPath(78, 78, 324, 44, 14);
                 ctx.fill();
                 ctx.stroke();
@@ -1374,7 +1274,9 @@ with aba_jogar:
                 ctx.textBaseline = 'middle';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 4;
-                const titulo = state.gameOver ? 'FIM DE JOGO!' : 'ECOGUIA ARCADE';
+                const titulo = state.gameOver
+                  ? (state.vitoria ? 'PARABÉNS, VOCÊ VENCEU!' : 'FIM DE JOGO!')
+                  : 'ECOGUIA ARCADE';
                 ctx.strokeText(titulo, 240, 100);
                 ctx.fillText(titulo, 240, 100);
 
@@ -1393,28 +1295,30 @@ with aba_jogar:
                 ctx.fillStyle = '#FACC15';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 3.5;
-                roundRectPath(145, 218, 190, 50, 25);
+                roundRectPath(135, 218, 210, 50, 25);
                 ctx.fill();
                 ctx.stroke();
 
                 ctx.fillStyle = INK;
-                ctx.font = '700 20px Fredoka, sans-serif';
+                ctx.font = '700 19px Fredoka, sans-serif';
                 ctx.fillText(state.gameOver ? '↻ JOGAR NOVAMENTE' : '▶ COMEÇAR A JOGAR', 240, 244);
                 ctx.restore();
               }
 
-              // ========================================================================
-              // LOOP DE ATUALIZAÇÃO E RENDERIZAÇÃO
-              // ========================================================================
               let lastTime = performance.now();
 
+              function encerrarPartida(venceu = false) {
+                state.gameOver = true;
+                state.vitoria = venceu;
+                state.rodando = false;
+                playSound(venceu ? sons.vitoria : sons.fim);
+                statusFoco.textContent = `Fim de jogo! Pontuação: ${state.pontos} pts`;
+                enviarPlacarSeguroParaPython(state.pontos);
+              }
+
               function update(dt) {
-                if (state.binBounce > 0) {
-                  state.binBounce = Math.max(0, state.binBounce - dt * 5);
-                }
-                if (state.shakeTimer > 0) {
-                  state.shakeTimer = Math.max(0, state.shakeTimer - dt);
-                }
+                if (state.binBounce > 0) state.binBounce = Math.max(0, state.binBounce - dt * 5);
+                if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
 
                 state.playerX += (state.targetX - state.playerX) * Math.min(1, dt * 16);
 
@@ -1434,6 +1338,15 @@ with aba_jogar:
 
                 if (!state.rodando || state.pausado || state.gameOver) return;
 
+                if (MODO_JOGO === 'tempo') {
+                  state.tempoRestante -= dt;
+                  if (state.tempoRestante <= 0) {
+                    state.tempoRestante = 0;
+                    encerrarPartida(true);
+                    return;
+                  }
+                }
+
                 state.spawnTimer -= dt;
                 if (state.spawnTimer <= 0) {
                   spawnItem();
@@ -1447,7 +1360,12 @@ with aba_jogar:
 
                   const distX = Math.abs(item.x - state.playerX);
                   if (item.y >= 262 && item.y <= 305 && distX < 38) {
-                    if (item.tipo === state.tipoAtivo) {
+                    if (item.especial === 'vida') {
+                      state.vidas = Math.min(5, state.vidas + 1);
+                      playSound(sons.acerto);
+                      addBurst(item.x, 268, '#22C55E');
+                      addPopup(item.x, 245, '+1 Vida ❤️', '#15803D');
+                    } else if (item.especial === 'coringa' || item.tipo === state.tipoAtivo) {
                       state.combo += 1;
                       state.maxCombo = Math.max(state.maxCombo, state.combo);
                       state.acertos += 1;
@@ -1458,15 +1376,21 @@ with aba_jogar:
                         localStorage.setItem('ecoguia_arcade_best', String(state.recorde));
                       }
                       state.binBounce = 1;
-                      somAcerto(state.combo);
-                      addBurst(item.x, 268, LIXEIRAS[item.tipo].cor);
+                      playSound(sons.acerto);
+                      addBurst(item.x, 268, LIXEIRAS[state.tipoAtivo].cor);
                       addPopup(item.x, 245, `+${ganho}`, '#15803D');
                       checkBadges();
+
+                      if (MODO_JOGO === 'campanha' && state.acertos >= 40) {
+                        state.itens.splice(i, 1);
+                        encerrarPartida(true);
+                        return;
+                      }
                     } else {
                       state.combo = 0;
-                      state.vidas -= 1;
+                      if (MODO_JOGO !== 'tempo') state.vidas -= 1;
                       state.shakeTimer = 0.25;
-                      somErro();
+                      playSound(sons.erro);
                       addBurst(item.x, 268, '#EF4444');
                       addPopup(item.x, 245, `Era ${LIXEIRAS[item.tipo].nome}!`, '#B91C1C');
                     }
@@ -1475,20 +1399,19 @@ with aba_jogar:
                   }
 
                   if (item.y > 335) {
-                    state.combo = 0;
-                    state.vidas -= 1;
-                    state.shakeTimer = 0.25;
-                    somErro();
-                    addPopup(item.x, 310, 'Caiu no chão!', '#B91C1C');
+                    if (!item.especial) {
+                      state.combo = 0;
+                      if (MODO_JOGO !== 'tempo') state.vidas -= 1;
+                      state.shakeTimer = 0.25;
+                      playSound(sons.erro);
+                      addPopup(item.x, 310, 'Caiu no chão!', '#B91C1C');
+                    }
                     state.itens.splice(i, 1);
                   }
                 }
 
-                if (state.vidas <= 0) {
-                  state.gameOver = true;
-                  state.rodando = false;
-                  statusFoco.textContent = `Fim de jogo! Pontuação: ${state.pontos} pts`;
-                  enviarPlacarSeguroParaPython(state.pontos);
+                if (MODO_JOGO !== 'tempo' && state.vidas <= 0) {
+                  encerrarPartida(false);
                 }
               }
 
@@ -1500,7 +1423,7 @@ with aba_jogar:
                   ctx.translate(dx, dy);
                 }
 
-                desenharCenario(0.016);
+                desenharCenario();
                 state.itens.forEach(desenharItem);
                 desenharLixeiraPlayer();
 
@@ -1562,9 +1485,6 @@ with aba_jogar:
                 requestAnimationFrame(loop);
               }
 
-              // ========================================================================
-              // CONTROLES DE TECLADO, MOUSE E TOQUE
-              // ========================================================================
               btnLixeiras.forEach(btn => {
                 btn.addEventListener('click', () => {
                   selecionarLixeira(btn.dataset.tipo);
@@ -1626,13 +1546,13 @@ with aba_jogar:
         </html>
         """
 
-        html_final = html_template.replace(
-            "__NOME_JOGADOR__", json.dumps(nome_seguro)
-        ).replace(
-            "__MODO_JOGO__", json.dumps(modo_codigo)
+        html_final = (
+            html_template.replace("__ASSETS_URI__", json.dumps(assets_uri))
+            .replace("__NOME_JOGADOR__", json.dumps(nome_seguro))
+            .replace("__MODO_JOGO__", json.dumps(modo_codigo))
         )
 
-        components.html(html_final, height=660, scrolling=False)
+        components.html(html_final, height=690, scrolling=False)
 
     # ==========================================================================
     # COLUNA DIREITA: PÓDIO TOP 5 OFICIAL
