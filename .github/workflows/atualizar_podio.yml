@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validar, Deduplicar e Ordenar Top 5 (ranking.json)
+      - name: Validar, Deduplicar e Ordenar Top 5 por Modo (ranking.json)
         run: |
           python3 -c '
           import json
@@ -26,12 +26,12 @@ jobs:
           if not isinstance(dados, list):
               dados = []
 
-          modos_validos = {"campanha", "infinito", "tempo"}
+          modos_validos = ["campanha", "infinito", "tempo"]
           validos = []
           for d in dados:
               pts = int(d.get("pontos", -1))
               fase = int(d.get("fase", 1))
-              modo = str(d.get("modo", "campanha"))
+              modo = str(d.get("modo", "campanha")).strip().lower()
               if modo not in modos_validos:
                   modo = "campanha"
               limite = 40 if modo == "campanha" else 999
@@ -47,22 +47,28 @@ jobs:
                       "data": data
                   })
 
+          # Ordena do maior para o menor ponto
           validos.sort(key=lambda x: (-x["pontos"], -x["fase"], x["data"]))
 
-          unicos = []
-          nomes_vistos = set()
-          for item in validos:
-              chave_nome = item["nome"].lower()
-              if chave_nome not in nomes_vistos:
-                  nomes_vistos.add(chave_nome)
-                  unicos.append(item)
+          resultado_final = []
+          for m in modos_validos:
+              unicos_modo = []
+              nomes_vistos = set()
+              for item in validos:
+                  if item["modo"] != m:
+                      continue
+                  chave_nome = item["nome"].lower()
+                  if chave_nome not in nomes_vistos:
+                      nomes_vistos.add(chave_nome)
+                      unicos_modo.append(item)
+              resultado_final.extend(unicos_modo[:5])
 
           with open("ranking.json", "w", encoding="utf-8") as f:
-              json.dump(unicos[:5], f, ensure_ascii=False, indent=2)
+              json.dump(resultado_final, f, ensure_ascii=False, indent=2)
           '
 
       - name: Commit se houve reordenação ou limpeza
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git diff --quiet ranking.json || (git add ranking.json && git commit -m "chore: valida e ordena Top 5 único" && git push)
+          git diff --quiet ranking.json || (git add ranking.json && git commit -m "chore: valida e ordena Top 5 por modo" && git push)
