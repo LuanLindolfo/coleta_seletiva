@@ -1,15 +1,17 @@
 import base64
+import io
 import json
 import mimetypes
 import os
-import urllib.request
 import urllib.error
+import urllib.request
 from datetime import datetime
+from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="♻️ Coleta Seletiva Pro",
+    page_title="♻️ EcoGuia Arcade — Coleta Seletiva",
     page_icon="♻️",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -165,7 +167,221 @@ if "save_score" in st.query_params:
 
 
 # ==============================================================================
-# DESIGN SYSTEM NEO-CARTOON / PLAYFUL UI (ALINHADO E COM CORES CORRIGIDAS)
+# RECORTE AUTOMÁTICO DAS SPRITE SHEETS E CONVERSÃO PARA DATA URI (BASE64)
+# ==============================================================================
+def _pil_para_data_uri(img: Image.Image, formato: str = "PNG") -> str:
+    buf = io.BytesIO()
+    if formato.upper() == "JPEG":
+        img = img.convert("RGB")
+        img.save(buf, format="JPEG", quality=88)
+        mime = "image/jpeg"
+    else:
+        img.save(buf, format="PNG")
+        mime = "image/png"
+    b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+    return f"data:{mime};base64,{b64}"
+
+
+def _remover_fundo_branco(img: Image.Image, tolerancia: int = 242) -> Image.Image:
+    """Transforma pixels brancos/quase-brancos do fundo em transparentes."""
+    rgba = img.convert("RGBA")
+    dados = rgba.getdata()
+    novos_pixels = []
+    for r, g, b, a in dados:
+        if r >= tolerancia and g >= tolerancia and b >= tolerancia:
+            novos_pixels.append((255, 255, 255, 0))
+        else:
+            novos_pixels.append((r, g, b, a))
+    rgba.putdata(novos_pixels)
+    bbox = rgba.getbbox()
+    return rgba.crop(bbox) if bbox else rgba
+
+
+def _recortar_relativo(
+    img: Image.Image,
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    transparente: bool = True,
+    aparar_borda: bool = True,
+) -> Image.Image:
+    """Recorta usando coordenadas proporcionais (0.0 a 1.0) independentes da resolução."""
+    w, h = img.size
+    box = (int(w * x1), int(h * y1), int(w * x2), int(h * y2))
+    recorte = img.crop(box)
+    if transparente:
+        recorte = _remover_fundo_branco(recorte)
+    elif aparar_borda:
+        bbox = recorte.convert("RGBA").getbbox()
+        if bbox:
+            recorte = recorte.crop(bbox)
+    return recorte
+
+
+def _arquivo_bruto_data_uri(nome_arquivo: str) -> str:
+    caminho = os.path.join(PASTA_ASSETS, nome_arquivo)
+    if not os.path.exists(caminho):
+        return ""
+    mime, _ = mimetypes.guess_type(caminho)
+    if nome_arquivo.lower().endswith(".wav"):
+        mime = "audio/wav"
+    elif not mime:
+        mime = "application/octet-stream"
+    with open(caminho, "rb") as f:
+        return f"data:{mime};base64,{base64.b64encode(f.read()).decode('utf-8')}"
+
+
+@st.cache_data(show_spinner=False)
+def carregar_e_recortar_dependencias():
+    """Carrega todas as imagens anexadas, recorta cada sprite e devolve URIs prontas."""
+    avisos = []
+    uris = {
+        "tela_inicio": _arquivo_bruto_data_uri("tela_início.jpg"),
+        "bg_jogo_1": "",
+        "bg_jogo_2": "",
+        "bg_fim": "",
+        "bg_vitoria": "",
+        "botao_espaco": "",
+        "barril_toxico": "",
+        "lixeira": [],
+        "lixo": [],
+        "extras": {},
+        "banners_erro": [],
+        "banners_dica": [],
+        "mascotes": [],
+        "som_acerto": _arquivo_bruto_data_uri("cfc50a412483f6aadb83adeff596052e.wav"),
+        "som_erro": _arquivo_bruto_data_uri("768bd6a764ab62a6a6764e4147c3e615.wav"),
+        "som_fim": _arquivo_bruto_data_uri("e3635ab50a93193e53cd16f047446add.wav"),
+        "som_vitoria": _arquivo_bruto_data_uri("b8251bb11c300af3582aba1239082d41.wav"),
+    }
+
+    def abrir_img(nome):
+        p = os.path.join(PASTA_ASSETS, nome)
+        if not os.path.exists(p):
+            avisos.append(nome)
+            return None
+        return Image.open(p).convert("RGBA")
+
+    # 1. Interface Eco Gamer em Português.png (4 telas + botão Pressione ESPAÇO)
+    img_ui = abrir_img("Interface Eco Gamer em Português.png")
+    if img_ui:
+        uris["bg_jogo_1"] = _pil_para_data_uri(
+            _recortar_relativo(img_ui, 0.015, 0.025, 0.490, 0.390, transparente=False), "JPEG"
+        )
+        uris["bg_jogo_2"] = _pil_para_data_uri(
+            _recortar_relativo(img_ui, 0.506, 0.015, 0.985, 0.388, transparente=False), "JPEG"
+        )
+        uris["bg_fim"] = _pil_para_data_uri(
+            _recortar_relativo(img_ui, 0.015, 0.402, 0.488, 0.790, transparente=False), "JPEG"
+        )
+        uris["bg_vitoria"] = _pil_para_data_uri(
+            _recortar_relativo(img_ui, 0.508, 0.402, 0.985, 0.790, transparente=False), "JPEG"
+        )
+        uris["botao_espaco"] = _pil_para_data_uri(
+            _recortar_relativo(img_ui, 0.295, 0.805, 0.705, 0.965, transparente=False, aparar_borda=True)
+        )
+
+    # 2. Lixeiras Coloridas para Reciclagem.png (5 lixeiras lado a lado)
+    img_lix = abrir_img("Lixeiras Coloridas para Reciclagem.png")
+    if img_lix:
+        faixas_x = [(0.01, 0.205), (0.205, 0.402), (0.402, 0.598), (0.598, 0.795), (0.795, 0.99)]
+        for x1, x2 in faixas_x:
+            rec = _recortar_relativo(img_lix, x1, 0.10, x2, 0.88, transparente=True)
+            uris["lixeira"].append(_pil_para_data_uri(rec))
+
+    # 3. Ícones Coloridos de Reciclagem.png (6 na linha superior + 4 na inferior)
+    img_itens = abrir_img("Ícones Coloridos de Reciclagem.png")
+    if img_itens:
+        coords_itens = [
+            (0.01, 0.14, 0.21, 0.45),  # 0 Jornal (Papel)
+            (0.20, 0.16, 0.43, 0.47),  # 1 Caixa Papelão (Papel)
+            (0.43, 0.09, 0.58, 0.48),  # 2 Garrafa PET (Plástico)
+            (0.58, 0.19, 0.74, 0.48),  # 3 Copo Plástico (Plástico)
+            (0.73, 0.11, 0.86, 0.48),  # 4 Garrafa Vidro (Vidro)
+            (0.85, 0.18, 0.98, 0.48),  # 5 Pote Vidro (Vidro)
+            (0.10, 0.56, 0.28, 0.91),  # 6 Latinha Amarela (Metal)
+            (0.30, 0.57, 0.48, 0.90),  # 7 Lata Aço (Metal)
+            (0.50, 0.53, 0.68, 0.90),  # 8 Maçã (Orgânico)
+            (0.69, 0.52, 0.92, 0.90),  # 9 Casca Banana (Orgânico)
+        ]
+        for x1, y1, x2, y2 in coords_itens:
+            rec = _recortar_relativo(img_itens, x1, y1, x2, y2, transparente=True)
+            uris["lixo"].append(_pil_para_data_uri(rec))
+
+    # 4. Conjunto de power-ups cartunescos para jogo.png (4 em cima + 3 embaixo)
+    img_pw = abrir_img("Conjunto de power-ups cartunescos para jogo.png")
+    if img_pw:
+        mapa_pw = {
+            "coringa": (0.02, 0.04, 0.28, 0.45),
+            "vida": (0.29, 0.05, 0.53, 0.44),
+            "ima": (0.54, 0.06, 0.79, 0.53),
+            "escudo": (0.78, 0.03, 0.99, 0.42),
+            "freeze": (0.03, 0.53, 0.32, 0.94),
+            "pizza": (0.33, 0.51, 0.65, 0.94),
+            "saco": (0.67, 0.48, 0.96, 0.92),
+        }
+        for chave, (x1, y1, x2, y2) in mapa_pw.items():
+            rec = _recortar_relativo(img_pw, x1, y1, x2, y2, transparente=True)
+            uris["extras"][chave] = _pil_para_data_uri(rec)
+
+    # 5. Barril Tóxico com Slime Neon.png
+    img_barril = abrir_img("Barril Tóxico com Slime Neon.png")
+    if img_barril:
+        uris["barril_toxico"] = _pil_para_data_uri(_remover_fundo_branco(img_barril))
+
+    # 6. Banners Gamificados de Reciclagem.png (5 banners de ERRO)
+    img_err = abrir_img("Banners Gamificados de Reciclagem.png")
+    if img_err:
+        coords_banners = [
+            (0.015, 0.05, 0.495, 0.37),  # 1 Papel
+            (0.505, 0.05, 0.985, 0.37),  # 2 Plástico
+            (0.015, 0.37, 0.495, 0.68),  # 3 Vidro
+            (0.505, 0.37, 0.985, 0.68),  # 4 Metal
+            (0.240, 0.68, 0.760, 0.98),  # 5 Orgânico
+        ]
+        for x1, y1, x2, y2 in coords_banners:
+            rec = _recortar_relativo(img_err, x1, y1, x2, y2, transparente=True)
+            uris["banners_erro"].append(_pil_para_data_uri(rec))
+
+    # 7. Banners Coloridos da Reciclagem.png (5 banners de DICA tecla 1-5)
+    img_dica = abrir_img("Banners Coloridos da Reciclagem.png")
+    if img_dica:
+        coords_dicas = [
+            (0.02, 0.02, 0.495, 0.34),
+            (0.51, 0.01, 0.985, 0.34),
+            (0.02, 0.34, 0.495, 0.66),
+            (0.51, 0.34, 0.985, 0.66),
+            (0.24, 0.66, 0.760, 0.98),
+        ]
+        for x1, y1, x2, y2 in coords_dicas:
+            rec = _recortar_relativo(img_dica, x1, y1, x2, y2, transparente=True)
+            uris["banners_dica"].append(_pil_para_data_uri(rec))
+
+    # 8. Turma Eco_ Evolução e Amigos.png (7 mascotes para badges/enciclopédia)
+    img_turma = abrir_img("Turma Eco_ Evolução e Amigos.png")
+    if img_turma:
+        coords_mascotes = [
+            (0.09, 0.05, 0.33, 0.51),
+            (0.35, 0.01, 0.62, 0.51),
+            (0.62, 0.01, 0.92, 0.52),
+            (0.04, 0.51, 0.27, 0.99),
+            (0.27, 0.51, 0.50, 0.99),
+            (0.50, 0.51, 0.74, 0.99),
+            (0.74, 0.51, 0.96, 0.99),
+        ]
+        for x1, y1, x2, y2 in coords_mascotes:
+            rec = _recortar_relativo(img_turma, x1, y1, x2, y2, transparente=True)
+            uris["mascotes"].append(_pil_para_data_uri(rec))
+
+    return uris, avisos
+
+
+assets_uri, arquivos_em_falta = carregar_e_recortar_dependencias()
+
+
+# ==============================================================================
+# DESIGN SYSTEM NEO-CARTOON / PLAYFUL UI
 # ==============================================================================
 st.html(
     """
@@ -182,7 +398,6 @@ st.html(
         --gloss-subtle: inset 0 3px 0 rgba(255, 255, 255, 0.65);
 
         --sky-soft: #E0F2FE;
-        --sky-mid: #BAE6FD;
         --cream-soft: #FEFCE8;
 
         --eco-green: #22C55E;
@@ -193,7 +408,6 @@ st.html(
         --eco-brown: #92400E;
       }
 
-      /* Oculta a barra superior preta padrão do Streamlit para não cortar o topo */
       header[data-testid="stHeader"] {
         background: transparent !important;
         height: 0px !important;
@@ -202,7 +416,6 @@ st.html(
         visibility: hidden;
       }
 
-      /* Fundo principal */
       .stApp {
         background-color: var(--sky-soft);
         background-image:
@@ -220,12 +433,10 @@ st.html(
         margin: 0 auto !important;
       }
 
-      /* Força textos e labels do Streamlit a ficarem escuros sobre o fundo claro */
       .stApp label, .stApp p, .stApp span, .stMarkdown {
         color: var(--ink) !important;
       }
 
-      /* Cabeçalho HUD alinhado com a largura total do container */
       .hud-header {
         width: 100%;
         margin: 0 auto 14px auto;
@@ -235,13 +446,11 @@ st.html(
         padding: 16px 24px;
         text-align: center;
         box-shadow: 0 7px 0 var(--ink), var(--gloss-top);
-        box-sizing: border-box;
       }
 
       .hud-header h1 {
         font-family: 'Fredoka', sans-serif;
         font-weight: 700;
-        letter-spacing: 0.5px;
         margin: 0 0 10px 0;
         font-size: clamp(1.35rem, 2.8vw, 1.9rem);
         color: #FFFFFF !important;
@@ -276,24 +485,21 @@ st.html(
         font-size: 0.8rem;
         font-weight: 700;
         color: var(--ink) !important;
-        box-shadow: 0 2px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+        box-shadow: 0 2px 0 var(--ink);
       }
 
-      /* Grade das 5 Lixeiras alinhada com a largura total */
       .bin-legend-grid {
         width: 100%;
         margin: 0 auto 18px auto;
         display: grid;
         grid-template-columns: repeat(5, 1fr);
         gap: 10px;
-        box-sizing: border-box;
       }
 
       .bin-pill {
         font-family: 'Fredoka', sans-serif;
         font-weight: 700;
         font-size: 0.9rem;
-        letter-spacing: 0.4px;
         text-align: center;
         padding: 9px 6px;
         border: var(--border-ink);
@@ -307,11 +513,6 @@ st.html(
           -1.5px  1.5px 0 #1E293B,
            1.5px  1.5px 0 #1E293B,
            0px    2px   0 #1E293B;
-        transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-
-      .bin-pill:hover {
-        transform: translateY(-2px) scale(1.03);
       }
 
       .bin-1 { background: var(--eco-blue); }
@@ -320,7 +521,6 @@ st.html(
       .bin-4 { background: var(--eco-yellow); }
       .bin-5 { background: var(--eco-brown); }
 
-      /* Painel de Ranking */
       .st-key-ranking_panel {
         background: var(--cream-soft);
         border: var(--border-ink-thick);
@@ -336,22 +536,18 @@ st.html(
         margin-top: 0 !important;
       }
 
-      /* Alertas internos do Streamlit (info/warning/success) no estilo Cartoon */
       div[data-testid="stAlert"] {
         background-color: #FFFFFF !important;
         border: var(--border-ink) !important;
         border-radius: 14px !important;
         box-shadow: 0 4px 0 var(--ink) !important;
-        color: var(--ink) !important;
       }
 
-      /* Botão Atualizar */
       .st-key-btn_refresh_rank button {
         font-family: 'Fredoka', sans-serif !important;
         font-weight: 700 !important;
         background: var(--eco-green) !important;
         border: var(--border-ink) !important;
-        color: #FFFFFF !important;
         border-radius: 999px !important;
         box-shadow: 0 4px 0 var(--ink), var(--gloss-top) !important;
       }
@@ -360,7 +556,6 @@ st.html(
         text-shadow: 0 1.5px 0 var(--ink) !important;
       }
 
-      /* Inputs */
       .st-key-input_apelido input,
       .st-key-select_modo div[data-baseweb="select"] > div {
         background-color: #FFFFFF !important;
@@ -371,11 +566,7 @@ st.html(
         font-weight: 800 !important;
         box-shadow: 0 4px 0 var(--ink) !important;
       }
-      .st-key-select_modo span {
-        color: var(--ink) !important;
-      }
 
-      /* Linhas do Pódio */
       .podium-row {
         display: flex;
         justify-content: space-between;
@@ -385,7 +576,6 @@ st.html(
         margin-bottom: 10px;
         background: #FFFFFF;
         border: var(--border-ink);
-        color: var(--ink) !important;
         font-weight: 800;
         box-shadow: 0 4px 0 var(--ink);
       }
@@ -402,11 +592,10 @@ st.html(
         padding: 4px 12px;
         border-radius: 999px;
         border: 2.5px solid var(--ink);
-        box-shadow: 0 3px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+        box-shadow: 0 3px 0 var(--ink);
         text-shadow: 0 1.5px 0 var(--ink);
       }
 
-      /* Abas */
       div[data-baseweb="tab-list"] {
         gap: 10px !important;
         border-bottom: none !important;
@@ -418,7 +607,6 @@ st.html(
         font-weight: 700 !important;
         font-size: 0.98rem !important;
         background: #FFFFFF !important;
-        color: var(--ink) !important;
         border: var(--border-ink) !important;
         border-radius: 999px !important;
         padding: 8px 18px !important;
@@ -431,14 +619,12 @@ st.html(
         box-shadow: 0 6px 0 var(--ink), var(--gloss-subtle) !important;
       }
 
-      /* Cards da Enciclopédia */
       .wiki-card {
         background: #FFFFFF;
         border: var(--border-ink);
         border-radius: 22px;
         padding: 18px;
         height: 100%;
-        color: var(--ink) !important;
         font-weight: 700;
         box-shadow: 0 6px 0 var(--ink), var(--gloss-subtle);
       }
@@ -469,83 +655,8 @@ st.html(
     """
 )
 
-
-# ==============================================================================
-# CARREGAMENTO DAS IMAGENS E SONS DA PASTA "dependencias" EM BASE64
-# ==============================================================================
-arquivos_em_falta = []
-
-
-def asset_to_data_uri(nome_arquivo):
-    caminho = os.path.join(PASTA_ASSETS, nome_arquivo)
-    if not os.path.exists(caminho):
-        arquivos_em_falta.append(nome_arquivo)
-        return ""
-    mime, _ = mimetypes.guess_type(caminho)
-    if nome_arquivo.lower().endswith(".svg"):
-        mime = "image/svg+xml"
-    elif nome_arquivo.lower().endswith(".png"):
-        mime = "image/png"
-    elif nome_arquivo.lower().endswith(".wav"):
-        mime = "audio/wav"
-    elif not mime:
-        mime = "application/octet-stream"
-
-    with open(caminho, "rb") as f:
-        b64 = base64.b64encode(f.read()).decode("utf-8")
-    return f"data:{mime};base64,{b64}"
-
-
-cenario_jogo_nome = (
-    "693507866d39d7257377845b34fa7426.png"
-    if os.path.exists(os.path.join(PASTA_ASSETS, "693507866d39d7257377845b34fa7426.png"))
-    else "693507866d39d7257377845b34fa7426.jpg"
-)
-
-assets_uri = {
-    "bg_instrucoes": asset_to_data_uri("49c8433626dd2759e7cea2697335b886.svg"),
-    "bg_jogo": asset_to_data_uri(cenario_jogo_nome),
-    "bg_fim": asset_to_data_uri("1c3010490bfc4f7d96f7f1756c21f9de.svg"),
-    "bg_vitoria": asset_to_data_uri("7e15832ed1b37bd73d3418030b27bc8e.svg"),
-    "botao_iniciar": asset_to_data_uri("83289741ad14f2292187479156d68b15.svg"),
-    "lixeira": [
-        asset_to_data_uri("e0abe584a75ba6c8c5dbff995d9be90a.svg"),  # 1 Papel
-        asset_to_data_uri("4bfcb0e25246a5ac747ae14778b9e751.svg"),  # 2 Plástico
-        asset_to_data_uri("d610b30c19b7e082ed98d0597592531b.svg"),  # 3 Vidro
-        asset_to_data_uri("d388958fbb03f3ac73d464126f2b11f8.svg"),  # 4 Metal
-        asset_to_data_uri("506b5e3fb9f22601584dd04468c217c7.svg"),  # 5 Orgânico
-    ],
-    "lixo": [
-        asset_to_data_uri("750b6d248d55e43f035febc2ee61b693.svg"),  # 0 Papel
-        asset_to_data_uri("b2946c689f98c56cc2ada16de60018b6.svg"),  # 1 Papel
-        asset_to_data_uri("b5ac32ca01d749ce3b57e19b1ebcf8b0.svg"),  # 2 Plástico
-        asset_to_data_uri("9e6a1febff68f2f7427c406b27a378c8.svg"),  # 3 Plástico
-        asset_to_data_uri("d08c060f34f414e5d4274a1fe74c57c3.svg"),  # 4 Vidro
-        asset_to_data_uri("a380e70730f191243ddb989d1be972ea.svg"),  # 5 Vidro
-        asset_to_data_uri("c4f8588495bad0fb9cf808597db39fc3.svg"),  # 6 Metal
-        asset_to_data_uri("e78af7aec183657375aff54ad57fefa9.svg"),  # 7 Metal
-        asset_to_data_uri("80a6400b5fd9929c929a52b0aba67957.svg"),  # 8 Orgânico
-        asset_to_data_uri("b8b976c0e35ef9fe7d816751c09aabc5.svg"),  # 9 Orgânico
-    ],
-    "extras": {
-        "coringa": asset_to_data_uri("coringa.png"),
-        "vida": asset_to_data_uri("kit_restauracao.png"),
-        "ima": asset_to_data_uri("ima_seletivo.png"),
-        "escudo": asset_to_data_uri("escudo_ambiental.png"),
-        "freeze": asset_to_data_uri("eco_freeze.png"),
-        "pizza": asset_to_data_uri("caixa_pizza_realista.png"),
-        "saco": asset_to_data_uri("saco_reciclagem.png"),
-    },
-    "som_acerto": asset_to_data_uri("cfc50a412483f6aadb83adeff596052e.wav"),
-    "som_erro": asset_to_data_uri("768bd6a764ab62a6a6764e4147c3e615.wav"),
-    "som_fim": asset_to_data_uri("e3635ab50a93193e53cd16f047446add.wav"),
-    "som_vitoria": asset_to_data_uri("b8251bb11c300af3582aba1239082d41.wav"),
-}
-
-if not os.path.isdir(PASTA_ASSETS):
-    st.error(f"Pasta 'dependencias' não encontrada em: {PASTA_ASSETS}")
-elif arquivos_em_falta:
-    st.warning(f"Arquivos ausentes ({len(arquivos_em_falta)}): " + ", ".join(arquivos_em_falta))
+if arquivos_em_falta:
+    st.warning("Arquivos não encontrados em `dependencias/`: " + ", ".join(arquivos_em_falta))
 
 
 # ==============================================================================
@@ -584,7 +695,6 @@ with aba_jogar:
             else ("infinito" if "Infinito" in modo_label else "tempo")
         )
 
-        # HTML DO JOGO COM A MOLDURA NEO-CARTOON + IMAGENS E SONS DE "dependencias"
         html_template = """
         <!DOCTYPE html>
         <html lang="pt-BR">
@@ -603,7 +713,6 @@ with aba_jogar:
               --gloss-top: inset 0 4px 0 rgba(255, 255, 255, 0.42);
               --sky-bg: #E0F2FE;
               --cream-bg: #FEFCE8;
-
               --eco-green: #22C55E;
               --eco-blue: #2563EB;
               --eco-red: #EF4444;
@@ -633,7 +742,6 @@ with aba_jogar:
             .game-wrapper {
               position: relative;
               width: 100%;
-              max-width: 100%;
               display: flex;
               flex-direction: column;
               align-items: center;
@@ -650,15 +758,15 @@ with aba_jogar:
               border-radius: 20px;
               background: #7DD3FC;
               padding: 4px;
-              box-shadow: 0 6px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.45);
+              box-shadow: 0 6px 0 var(--ink);
               overflow: hidden;
             }
 
             canvas {
               width: 100%;
               height: auto;
-              aspect-ratio: 4 / 3;
-              background: #1b2a1e;
+              aspect-ratio: 16 / 10;
+              background: #7DD3FC;
               border-radius: 14px;
               outline: none;
               touch-action: none;
@@ -678,7 +786,7 @@ with aba_jogar:
               font-size: 14px;
               padding: 10px 20px;
               border-radius: 999px;
-              box-shadow: 0 5px 0 var(--ink), var(--gloss-top);
+              box-shadow: 0 5px 0 var(--ink);
               border: var(--border-ink);
               z-index: 20;
               white-space: nowrap;
@@ -699,7 +807,6 @@ with aba_jogar:
               font-family: 'Fredoka', sans-serif;
               font-weight: 700;
               font-size: 14px;
-              letter-spacing: 0.3px;
               color: #FFFFFF;
               text-shadow:
                 -1.5px -1.5px 0 #1E293B,
@@ -709,7 +816,7 @@ with aba_jogar:
                  0px    2.5px 0 #1E293B;
               cursor: pointer;
               box-shadow: 0 5px 0 var(--ink), var(--gloss-top);
-              transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+              transition: transform 0.14s ease, filter 0.14s ease;
               text-align: center;
             }
 
@@ -718,16 +825,6 @@ with aba_jogar:
             .b3 { background: var(--eco-green); }
             .b4 { background: var(--eco-yellow); }
             .b5 { background: var(--eco-brown); }
-
-            .btn-lixeira:hover {
-              transform: translateY(-2px) scale(1.03);
-              filter: brightness(1.05);
-            }
-
-            .btn-lixeira:active {
-              transform: translateY(3px) scale(0.97);
-              box-shadow: 0 2px 0 var(--ink);
-            }
 
             .btn-lixeira.ativa {
               transform: translateY(-3px) scale(1.05);
@@ -752,23 +849,6 @@ with aba_jogar:
               gap: 8px;
               font-size: 13px;
               font-weight: 800;
-              color: var(--ink);
-            }
-
-            #status-foco {
-              display: inline-flex;
-              align-items: center;
-              gap: 6px;
-            }
-
-            #status-foco::before {
-              content: "";
-              width: 9px;
-              height: 9px;
-              border-radius: 999px;
-              background: var(--eco-green);
-              border: 2px solid var(--ink);
-              display: inline-block;
             }
 
             .acoes {
@@ -787,19 +867,13 @@ with aba_jogar:
               font-size: 13px;
               font-weight: 700;
               cursor: pointer;
-              box-shadow: 0 3px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.7);
-              transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+              box-shadow: 0 3px 0 var(--ink);
             }
 
             #btn-iniciar-top {
               background: var(--eco-green);
               color: #FFFFFF;
               text-shadow: 0 1.5px 0 var(--ink);
-            }
-
-            .btn-mini:active {
-              transform: translateY(2px);
-              box-shadow: 0 1px 0 var(--ink);
             }
 
             .badges-strip {
@@ -834,7 +908,7 @@ with aba_jogar:
         <body>
           <div class="game-wrapper">
             <div class="canvas-frame">
-              <canvas id="game" width="480" height="360" tabindex="0"></canvas>
+              <canvas id="game" width="640" height="400" tabindex="0"></canvas>
             </div>
 
             <div id="banner-status-podio">⏳ Enviando pontuação segura...</div>
@@ -878,7 +952,6 @@ with aba_jogar:
 
               const INK = '#1E293B';
 
-              // Carregamento das imagens e sons originais da pasta "dependencias"
               function loadImg(src) {
                 const img = new Image();
                 if (src) img.src = src;
@@ -889,15 +962,17 @@ with aba_jogar:
               }
 
               const imgs = {
-                bg: {
-                  instrucoes: loadImg(URIS.bg_instrucoes),
-                  jogo: loadImg(URIS.bg_jogo),
-                  fim: loadImg(URIS.bg_fim),
-                  vitoria: loadImg(URIS.bg_vitoria),
-                },
-                botao: loadImg(URIS.botao_iniciar),
+                telaInicio: loadImg(URIS.tela_inicio),
+                bg1: loadImg(URIS.bg_jogo_1),
+                bg2: loadImg(URIS.bg_jogo_2),
+                bgFim: loadImg(URIS.bg_fim),
+                bgVitoria: loadImg(URIS.bg_vitoria),
+                botaoEspaco: loadImg(URIS.botao_espaco),
+                barrilToxico: loadImg(URIS.barril_toxico),
                 lixeira: (URIS.lixeira || []).map(loadImg),
                 lixo: (URIS.lixo || []).map(loadImg),
+                bannersErro: (URIS.banners_erro || []).map(loadImg),
+                bannersDica: (URIS.banners_dica || []).map(loadImg),
                 extras: {
                   coringa: loadImg(URIS.extras?.coringa),
                   vida: loadImg(URIS.extras?.vida),
@@ -925,7 +1000,6 @@ with aba_jogar:
                 } catch (_) {}
               }
 
-              // Configuração das 5 lixeiras CONAMA
               const LIXEIRAS = {
                 1: { nome: 'PAPEL', cor: '#2563EB', idx: 0 },
                 2: { nome: 'PLÁSTICO', cor: '#EF4444', idx: 1 },
@@ -934,28 +1008,37 @@ with aba_jogar:
                 5: { nome: 'ORGÂNICO', cor: '#92400E', idx: 4 }
               };
 
-              // Catálogo usando os sprites reais da pasta "dependencias"
-              const CATALOGO_RESIDUOS = [
-                { tipo: 1, nome: 'Papel', sprite: imgs.lixo[0] },
+              // Itens recicláveis recortados
+              const ITENS_NORMAIS = [
+                { tipo: 1, nome: 'Jornal', sprite: imgs.lixo[0] },
                 { tipo: 1, nome: 'Papelão', sprite: imgs.lixo[1] },
-                { tipo: 2, nome: 'Plástico', sprite: imgs.lixo[2] },
-                { tipo: 2, nome: 'Embalagem', sprite: imgs.lixo[3] },
-                { tipo: 3, nome: 'Vidro', sprite: imgs.lixo[4] },
-                { tipo: 3, nome: 'Garrafa Vidro', sprite: imgs.lixo[5] },
-                { tipo: 4, nome: 'Metal', sprite: imgs.lixo[6] },
-                { tipo: 4, nome: 'Latinha', sprite: imgs.lixo[7] },
-                { tipo: 5, nome: 'Orgânico', sprite: imgs.lixo[8] },
-                { tipo: 5, nome: 'Resto Alimento', sprite: imgs.lixo[9] },
-                { tipo: 5, nome: 'Pizza Suja', sprite: imgs.extras.pizza },
+                { tipo: 2, nome: 'Garrafa PET', sprite: imgs.lixo[2] },
+                { tipo: 2, nome: 'Copo Plástico', sprite: imgs.lixo[3] },
+                { tipo: 3, nome: 'Garrafa Vidro', sprite: imgs.lixo[4] },
+                { tipo: 3, nome: 'Pote Vidro', sprite: imgs.lixo[5] },
+                { tipo: 4, nome: 'Latinha', sprite: imgs.lixo[6] },
+                { tipo: 4, nome: 'Lata Aço', sprite: imgs.lixo[7] },
+                { tipo: 5, nome: 'Maçã', sprite: imgs.lixo[8] },
+                { tipo: 5, nome: 'Casca Banana', sprite: imgs.lixo[9] },
+                { tipo: 5, nome: 'Pizza Suja (+2)', sprite: imgs.extras.pizza, bonus: 2 }
+              ];
+
+              // Power-ups e obstáculo recortados
+              const ITENS_ESPECIAIS = [
                 { tipo: 0, nome: 'Coringa ♻️', sprite: imgs.extras.coringa, especial: 'coringa' },
-                { tipo: 0, nome: 'Vida +1 ❤️', sprite: imgs.extras.vida, especial: 'vida' }
+                { tipo: 0, nome: 'Vida +1 ❤️', sprite: imgs.extras.vida, especial: 'vida' },
+                { tipo: 0, nome: 'Ímã 5s 🧲', sprite: imgs.extras.ima, especial: 'ima' },
+                { tipo: 0, nome: 'Escudo 🛡️', sprite: imgs.extras.escudo, especial: 'escudo' },
+                { tipo: 0, nome: 'Freeze 6s ❄️', sprite: imgs.extras.freeze, especial: 'freeze' },
+                { tipo: 0, nome: 'Saco Eco +25', sprite: imgs.extras.saco, especial: 'saco' },
+                { tipo: 0, nome: 'TÓXICO ☣️', sprite: imgs.barrilToxico, especial: 'toxico' }
               ];
 
               const BADGES_DEF = [
                 { id: 'primeiro', label: '🌱 1ª Coleta', req: (s) => s.acertos >= 1 },
                 { id: 'combo5', label: '⚡ Combo 5x', req: (s) => s.maxCombo >= 5 },
-                { id: 'eco100', label: '🏆 100 Pontos', req: (s) => s.pontos >= 100 },
-                { id: 'mestre250', label: '🌍 Guardião 250+', req: (s) => s.pontos >= 250 }
+                { id: 'eco150', label: '🏆 150 Pontos', req: (s) => s.pontos >= 150 },
+                { id: 'mestre300', label: '🌍 Guardião 300+', req: (s) => s.pontos >= 300 }
               ];
 
               const unlockedBadges = new Set();
@@ -963,7 +1046,7 @@ with aba_jogar:
               function enviarPlacarSeguroParaPython(ptsFinal) {
                 const pts = Math.max(0, Math.round(ptsFinal));
                 if (pts <= 0) return;
-                const faseAlcancada = Math.max(1, Math.min(5, Math.floor(pts / 60) + 1));
+                const faseAlcancada = Math.max(1, Math.min(5, Math.floor(pts / 80) + 1));
 
                 bannerPodio.style.display = 'block';
                 bannerPodio.textContent = `⏳ Registrando ${pts} pts no Top 5...`;
@@ -991,8 +1074,8 @@ with aba_jogar:
                 gameOver: false,
                 vitoria: false,
                 tipoAtivo: 1,
-                playerX: 240,
-                targetX: 240,
+                playerX: 320,
+                targetX: 320,
                 pontos: 0,
                 recorde: Number(localStorage.getItem('ecoguia_arcade_best') || 0),
                 vidas: 3,
@@ -1000,6 +1083,14 @@ with aba_jogar:
                 maxCombo: 0,
                 acertos: 0,
                 tempoRestante: 60,
+                // Efeitos ativos
+                imaTimer: 0,
+                freezeTimer: 0,
+                escudoAtivo: false,
+                bannerErroIdx: -1,
+                bannerErroTimer: 0,
+                bannerDicaIdx: -1,
+                bannerDicaTimer: 0,
                 itens: [],
                 particulas: [],
                 popups: [],
@@ -1021,7 +1112,7 @@ with aba_jogar:
                   if (!unlockedBadges.has(b.id) && b.req(state)) {
                     unlockedBadges.add(b.id);
                     mudou = true;
-                    addPopup(state.playerX, 230, `Medalha: ${b.label}!`, '#FACC15');
+                    addPopup(state.playerX, 240, `Medalha: ${b.label}!`, '#FACC15');
                   }
                 });
                 if (mudou) renderBadges();
@@ -1051,10 +1142,15 @@ with aba_jogar:
                 state.maxCombo = 0;
                 state.acertos = 0;
                 state.tempoRestante = 60;
+                state.imaTimer = 0;
+                state.freezeTimer = 0;
+                state.escudoAtivo = false;
+                state.bannerErroTimer = 0;
+                state.bannerDicaTimer = 0;
                 state.itens = [];
                 state.particulas = [];
                 state.popups = [];
-                state.spawnTimer = 0.4;
+                state.spawnTimer = 0.35;
                 btnIniciar.textContent = '↻ Reiniciar';
                 btnPausar.textContent = '⏸ Pausar';
                 statusFoco.textContent = 'Teclas 1-5 mudam a lixeira • ← → ou toque movem';
@@ -1066,30 +1162,31 @@ with aba_jogar:
                 if (!state.rodando || state.gameOver) return;
                 state.pausado = !state.pausado;
                 btnPausar.textContent = state.pausado ? '▶ Retomar' : '⏸ Pausar';
-                statusFoco.textContent = state.pausado ? 'Jogo pausado' : 'Em andamento • Separe os resíduos!';
               }
 
               function spawnItem() {
-                const modelo = CATALOGO_RESIDUOS[Math.floor(Math.random() * CATALOGO_RESIDUOS.length)];
-                const nivel = Math.min(2.4, 1 + state.pontos / 180);
+                const ehEspecial = Math.random() < 0.22;
+                const lista = ehEspecial ? ITENS_ESPECIAIS : ITENS_NORMAIS;
+                const modelo = lista[Math.floor(Math.random() * lista.length)];
+                const nivel = Math.min(2.3, 1 + state.pontos / 250);
                 state.itens.push({
                   ...modelo,
-                  x: 56 + Math.random() * (canvas.width - 112),
-                  y: -26,
-                  vy: (82 + Math.random() * 28) * nivel,
-                  rot: (Math.random() - 0.5) * 0.35,
-                  vrot: (Math.random() - 0.5) * 1.4
+                  x: 68 + Math.random() * (canvas.width - 136),
+                  y: -28,
+                  vy: (95 + Math.random() * 32) * nivel,
+                  rot: (Math.random() - 0.5) * 0.3,
+                  vrot: (Math.random() - 0.5) * 1.3
                 });
               }
 
               function addPopup(x, y, texto, cor = '#FFFFFF') {
-                state.popups.push({ x, y, texto, cor, vida: 1.0 });
+                state.popups.push({ x, y, texto, cor, vida: 1.05 });
               }
 
               function addBurst(x, y, cor) {
                 for (let i = 0; i < 12; i++) {
                   const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
-                  const vel = 45 + Math.random() * 85;
+                  const vel = 55 + Math.random() * 90;
                   state.particulas.push({
                     x, y,
                     vx: Math.cos(ang) * vel,
@@ -1107,11 +1204,18 @@ with aba_jogar:
               }
 
               function desenharCenario() {
-                const bg = imgs.bg.jogo;
+                // Alterna entre os dois cenários recortados conforme a pontuação sobe
+                const bg = state.pontos >= 150 ? imgs.bg2 : imgs.bg1;
                 if (bg && bg.complete && bg.naturalWidth > 0) {
                   ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
                 } else {
-                  ctx.fillStyle = '#BAE6FD';
+                  ctx.fillStyle = '#7DD3FC';
+                  ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+
+                // Efeito visual suave de Freeze (congelamento)
+                if (state.freezeTimer > 0) {
+                  ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
                   ctx.fillRect(0, 0, canvas.width, canvas.height);
                 }
               }
@@ -1120,102 +1224,87 @@ with aba_jogar:
                 const info = LIXEIRAS[state.tipoAtivo];
                 const sprite = imgs.lixeira[info.idx];
                 const x = state.playerX;
-                const y = 292;
+                const y = 328;
                 const bounceScaleY = 1 + state.binBounce * 0.14;
                 const bounceScaleX = 1 - state.binBounce * 0.08;
 
                 ctx.save();
-                ctx.translate(x, y + 36);
+                ctx.translate(x, y + 40);
                 ctx.scale(bounceScaleX, bounceScaleY);
-                ctx.translate(0, -36);
+                ctx.translate(0, -40);
 
-                // Sombra no chão
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-                ctx.beginPath();
-                ctx.ellipse(0, 44, 34, 7, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Desenha o SVG da lixeira da pasta dependencias
-                if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-                  ctx.drawImage(sprite, -34, -36, 68, 82);
-                } else {
-                  ctx.fillStyle = info.cor;
-                  ctx.strokeStyle = INK;
-                  ctx.lineWidth = 3.5;
-                  roundRectPath(-26, -12, 52, 54, 10);
-                  ctx.fill();
+                // Aura do Escudo Ambiental
+                if (state.escudoAtivo) {
+                  ctx.strokeStyle = '#38BDF8';
+                  ctx.lineWidth = 4;
+                  ctx.beginPath();
+                  ctx.arc(0, 4, 52, 0, Math.PI * 2);
                   ctx.stroke();
                 }
 
-                // Etiqueta de identificação abaixo da lixeira
-                ctx.fillStyle = '#FFFFFF';
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 2.5;
-                roundRectPath(-30, 34, 60, 16, 8);
-                ctx.fill();
-                ctx.stroke();
+                // Aura do Ímã Seletivo
+                if (state.imaTimer > 0) {
+                  ctx.strokeStyle = '#FACC15';
+                  ctx.lineWidth = 3;
+                  ctx.setLineDash([6, 4]);
+                  ctx.beginPath();
+                  ctx.arc(0, 4, 58, 0, Math.PI * 2);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                }
 
-                ctx.fillStyle = INK;
-                ctx.font = '800 9.5px Nunito, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(info.nome, 0, 42);
+                // Sombra
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+                ctx.beginPath();
+                ctx.ellipse(0, 48, 38, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+                  ctx.drawImage(sprite, -40, -44, 80, 94);
+                } else {
+                  ctx.fillStyle = info.cor;
+                  roundRectPath(-30, -20, 60, 64, 12);
+                  ctx.fill();
+                }
 
                 ctx.restore();
               }
 
               function desenharItem(item) {
-                const info = LIXEIRAS[item.tipo] || { cor: '#FACC15' };
                 ctx.save();
                 ctx.translate(item.x, item.y);
                 ctx.rotate(item.rot);
 
-                // Sticker circular branco de destaque para contraste no cenário
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(0, 0, 24, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.strokeStyle = info.cor;
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                ctx.arc(0, 0, 20, 0, Math.PI * 2);
-                ctx.stroke();
-
-                // Desenha o sprite SVG/PNG do resíduo
                 if (item.sprite && item.sprite.complete && item.sprite.naturalWidth > 0) {
-                  ctx.drawImage(item.sprite, -18, -18, 36, 36);
+                  const tam = item.especial === 'toxico' ? 62 : 54;
+                  ctx.drawImage(item.sprite, -tam / 2, -tam / 2, tam, tam);
                 }
-
                 ctx.restore();
 
-                // Tag com o nome do item
+                // Etiqueta de nome abaixo do item
                 ctx.save();
-                ctx.font = '800 10px Nunito, sans-serif';
+                ctx.font = '800 10.5px Nunito, sans-serif';
                 const w = ctx.measureText(item.nome).width + 12;
-                ctx.fillStyle = '#FFFFFF';
+                ctx.fillStyle = item.especial === 'toxico' ? '#FEE2E2' : '#FFFFFF';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 2;
-                roundRectPath(item.x - w / 2, item.y + 25, w, 15, 7);
+                roundRectPath(item.x - w / 2, item.y + 27, w, 16, 8);
                 ctx.fill();
                 ctx.stroke();
-                ctx.fillStyle = INK;
+                ctx.fillStyle = item.especial === 'toxico' ? '#B91C1C' : INK;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(item.nome, item.x, item.y + 33);
+                ctx.fillText(item.nome, item.x, item.y + 35);
                 ctx.restore();
               }
 
               function desenharHUD() {
                 ctx.save();
-                // Pílula de Pontos
+                // Pontuação
                 ctx.fillStyle = '#FFFFFF';
                 ctx.strokeStyle = INK;
                 ctx.lineWidth = 3;
-                roundRectPath(12, 12, 132, 34, 17);
+                roundRectPath(14, 12, 142, 34, 17);
                 ctx.fill();
                 ctx.stroke();
 
@@ -1223,10 +1312,10 @@ with aba_jogar:
                 ctx.font = '700 15px Fredoka, sans-serif';
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(`⭐ ${state.pontos} pts`, 24, 29);
+                ctx.fillText(`⭐ ${state.pontos} pts`, 26, 29);
 
-                // Pílula de Vidas / Tempo e Combo
-                roundRectPath(154, 12, 156, 34, 17);
+                // Vidas / Tempo e Combo
+                roundRectPath(166, 12, 165, 34, 17);
                 ctx.fill();
                 ctx.stroke();
 
@@ -1234,74 +1323,97 @@ with aba_jogar:
                 ctx.font = '700 13px Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 if (MODO_JOGO === 'tempo') {
-                  ctx.fillText(`⏱️ ${Math.ceil(state.tempoRestante)}s  🔥${state.combo}x`, 232, 29);
+                  ctx.fillText(`⏱️ ${Math.ceil(state.tempoRestante)}s  🔥${state.combo}x`, 248, 29);
                 } else {
-                  ctx.fillText(state.combo >= 2 ? `${coracoes}  🔥${state.combo}x` : coracoes, 232, 29);
+                  ctx.fillText(state.combo >= 2 ? `${coracoes}  🔥${state.combo}x` : coracoes, 248, 29);
                 }
+
+                // Indicadores de Power-ups ativos no canto superior direito
+                let badgeX = canvas.width - 14;
+                if (state.imaTimer > 0) {
+                  const txt = `🧲 ${Math.ceil(state.imaTimer)}s`;
+                  ctx.fillStyle = '#FEF08A';
+                  roundRectPath(badgeX - 74, 12, 74, 32, 16);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = INK;
+                  ctx.fillText(txt, badgeX - 37, 28);
+                  badgeX -= 82;
+                }
+                if (state.freezeTimer > 0) {
+                  const txt = `❄️ ${Math.ceil(state.freezeTimer)}s`;
+                  ctx.fillStyle = '#BAE6FD';
+                  roundRectPath(badgeX - 74, 12, 74, 32, 16);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = INK;
+                  ctx.fillText(txt, badgeX - 37, 28);
+                  badgeX -= 82;
+                }
+                if (state.escudoAtivo) {
+                  const txt = `🛡️ Ativo`;
+                  ctx.fillStyle = '#DBEAFE';
+                  roundRectPath(badgeX - 82, 12, 82, 32, 16);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = INK;
+                  ctx.fillText(txt, badgeX - 41, 28);
+                }
+
+                // Banner educativo de ERRO ou DICA recortado
+                if (state.bannerErroTimer > 0 && state.bannerErroIdx >= 0) {
+                  const bErr = imgs.bannersErro[state.bannerErroIdx];
+                  if (bErr && bErr.complete && bErr.naturalWidth > 0) {
+                    ctx.drawImage(bErr, 120, 54, 400, 74);
+                  }
+                } else if (state.bannerDicaTimer > 0 && state.bannerDicaIdx >= 0) {
+                  const bDica = imgs.bannersDica[state.bannerDicaIdx];
+                  if (bDica && bDica.complete && bDica.naturalWidth > 0) {
+                    ctx.drawImage(bDica, 130, 54, 380, 70);
+                  }
+                }
+
                 ctx.restore();
               }
 
               function desenharOverlayInicialOuFim() {
                 ctx.save();
-                // Tenta usar as telas de fundo originais (instruções / fim / vitória)
-                const telaImg = state.gameOver
-                  ? (state.vitoria ? imgs.bg.vitoria : imgs.bg.fim)
-                  : imgs.bg.instrucoes;
-
-                if (telaImg && telaImg.complete && telaImg.naturalWidth > 0) {
-                  ctx.drawImage(telaImg, 0, 0, canvas.width, canvas.height);
+                if (!state.gameOver) {
+                  // Tela Inicial ilustrada (tela_início.jpg)
+                  if (imgs.telaInicio && imgs.telaInicio.complete && imgs.telaInicio.naturalWidth > 0) {
+                    ctx.drawImage(imgs.telaInicio, 0, 0, canvas.width, canvas.height);
+                    ctx.restore();
+                    return;
+                  }
+                } else {
+                  // Tela de Vitória ou Fim de Jogo recortada
+                  const telaFim = state.vitoria ? imgs.bgVitoria : imgs.bgFim;
+                  if (telaFim && telaFim.complete && telaFim.naturalWidth > 0) {
+                    ctx.drawImage(telaFim, 0, 0, canvas.width, canvas.height);
+                  }
                 }
 
-                ctx.fillStyle = 'rgba(30, 41, 59, 0.42)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                // Cartão Central Estilo Sticker EcoGuia
-                ctx.fillStyle = '#FEFCE8';
+                // Placar final + Botão recortado "Pressione ESPAÇO para começar"
+                ctx.fillStyle = 'rgba(254, 252, 232, 0.94)';
                 ctx.strokeStyle = INK;
-                ctx.lineWidth = 4;
-                roundRectPath(54, 62, 372, 234, 24);
+                ctx.lineWidth = 3.5;
+                roundRectPath(150, 252, 340, 44, 22);
                 ctx.fill();
                 ctx.stroke();
-
-                ctx.fillStyle = state.gameOver ? (state.vitoria ? '#22C55E' : '#EF4444') : '#22C55E';
-                roundRectPath(78, 78, 324, 44, 14);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = '700 22px Fredoka, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 4;
-                const titulo = state.gameOver
-                  ? (state.vitoria ? 'PARABÉNS, VOCÊ VENCEU!' : 'FIM DE JOGO!')
-                  : 'ECOGUIA ARCADE';
-                ctx.strokeText(titulo, 240, 100);
-                ctx.fillText(titulo, 240, 100);
 
                 ctx.fillStyle = INK;
                 ctx.font = '800 14px Nunito, sans-serif';
-                if (state.gameOver) {
-                  ctx.fillText(`Pontuação Final: ${state.pontos} pts  •  Recorde: ${state.recorde} pts`, 240, 148);
-                  ctx.fillText(`Combo Máximo: ${state.maxCombo}x  •  Itens Reciclados: ${state.acertos}`, 240, 172);
-                } else {
-                  ctx.fillText('Combine a cor da lixeira (teclas 1 a 5)', 240, 146);
-                  ctx.fillText('com cada resíduo antes que caia no chão!', 240, 168);
-                  ctx.fillStyle = '#15803D';
-                  ctx.fillText('1·Azul  2·Vermelho  3·Verde  4·Amarelo  5·Marrom', 240, 192);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(
+                  `⭐ Pontos: ${state.pontos}   •   🏆 Recorde: ${state.recorde}   •   🔥 Combo: ${state.maxCombo}x`,
+                  320,
+                  274
+                );
+
+                if (imgs.botaoEspaco && imgs.botaoEspaco.complete && imgs.botaoEspaco.naturalWidth > 0) {
+                  ctx.drawImage(imgs.botaoEspaco, 185, 304, 270, 72);
                 }
-
-                ctx.fillStyle = '#FACC15';
-                ctx.strokeStyle = INK;
-                ctx.lineWidth = 3.5;
-                roundRectPath(135, 218, 210, 50, 25);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = INK;
-                ctx.font = '700 19px Fredoka, sans-serif';
-                ctx.fillText(state.gameOver ? '↻ JOGAR NOVAMENTE' : '▶ COMEÇAR A JOGAR', 240, 244);
                 ctx.restore();
               }
 
@@ -1316,9 +1428,34 @@ with aba_jogar:
                 enviarPlacarSeguroParaPython(state.pontos);
               }
 
+              function aplicarDano(xPopup, textoErro, tipoCorreto = 0) {
+                if (state.escudoAtivo) {
+                  state.escudoAtivo = false;
+                  addBurst(state.playerX, 310, '#38BDF8');
+                  addPopup(state.playerX, 270, '🛡️ Escudo protegeu!', '#2563EB');
+                  return;
+                }
+                state.combo = 0;
+                if (MODO_JOGO !== 'tempo') state.vidas -= 1;
+                state.shakeTimer = 0.25;
+                playSound(sons.erro);
+                addBurst(xPopup, 300, '#EF4444');
+                addPopup(xPopup, 275, textoErro, '#B91C1C');
+
+                if (tipoCorreto >= 1 && tipoCorreto <= 5) {
+                  state.bannerErroIdx = tipoCorreto - 1;
+                  state.bannerErroTimer = 2.6;
+                  state.bannerDicaTimer = 0;
+                }
+              }
+
               function update(dt) {
                 if (state.binBounce > 0) state.binBounce = Math.max(0, state.binBounce - dt * 5);
                 if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+                if (state.imaTimer > 0) state.imaTimer = Math.max(0, state.imaTimer - dt);
+                if (state.freezeTimer > 0) state.freezeTimer = Math.max(0, state.freezeTimer - dt);
+                if (state.bannerErroTimer > 0) state.bannerErroTimer = Math.max(0, state.bannerErroTimer - dt);
+                if (state.bannerDicaTimer > 0) state.bannerDicaTimer = Math.max(0, state.bannerDicaTimer - dt);
 
                 state.playerX += (state.targetX - state.playerX) * Math.min(1, dt * 16);
 
@@ -1350,26 +1487,53 @@ with aba_jogar:
                 state.spawnTimer -= dt;
                 if (state.spawnTimer <= 0) {
                   spawnItem();
-                  state.spawnTimer = Math.max(0.75, 1.85 - state.pontos / 240);
+                  state.spawnTimer = Math.max(0.72, 1.75 - state.pontos / 320);
                 }
+
+                const fatorVelocidade = state.freezeTimer > 0 ? 0.45 : 1.0;
 
                 for (let i = state.itens.length - 1; i >= 0; i--) {
                   const item = state.itens[i];
-                  item.y += item.vy * dt;
+                  item.y += item.vy * fatorVelocidade * dt;
                   item.rot += item.vrot * dt;
 
+                  // Efeito Ímã: puxa itens da cor selecionada (ou power-ups) para a lixeira
+                  if (state.imaTimer > 0 && item.especial !== 'toxico') {
+                    if (item.tipo === state.tipoAtivo || item.especial) {
+                      item.x += (state.playerX - item.x) * Math.min(1, dt * 6.5);
+                    }
+                  }
+
                   const distX = Math.abs(item.x - state.playerX);
-                  if (item.y >= 262 && item.y <= 305 && distX < 38) {
-                    if (item.especial === 'vida') {
+                  if (item.y >= 295 && item.y <= 345 && distX < 46) {
+                    if (item.especial === 'toxico') {
+                      aplicarDano(item.x, '☣️ Barril Tóxico!');
+                    } else if (item.especial === 'vida') {
                       state.vidas = Math.min(5, state.vidas + 1);
                       playSound(sons.acerto);
-                      addBurst(item.x, 268, '#22C55E');
-                      addPopup(item.x, 245, '+1 Vida ❤️', '#15803D');
-                    } else if (item.especial === 'coringa' || item.tipo === state.tipoAtivo) {
+                      addBurst(item.x, 300, '#22C55E');
+                      addPopup(item.x, 270, '+1 Vida ❤️', '#15803D');
+                    } else if (item.especial === 'ima') {
+                      state.imaTimer = 5.0;
+                      playSound(sons.acerto);
+                      addBurst(item.x, 300, '#FACC15');
+                      addPopup(item.x, 270, '🧲 Ímã 5s!', '#CA8A04');
+                    } else if (item.especial === 'escudo') {
+                      state.escudoAtivo = true;
+                      playSound(sons.acerto);
+                      addBurst(item.x, 300, '#38BDF8');
+                      addPopup(item.x, 270, '🛡️ Escudo Ativo!', '#2563EB');
+                    } else if (item.especial === 'freeze') {
+                      state.freezeTimer = 6.0;
+                      playSound(sons.acerto);
+                      addBurst(item.x, 300, '#7DD3FC');
+                      addPopup(item.x, 270, '❄️ Freeze 6s!', '#0284C7');
+                    } else if (item.especial === 'saco' || item.especial === 'coringa' || item.tipo === state.tipoAtivo) {
                       state.combo += 1;
                       state.maxCombo = Math.max(state.maxCombo, state.combo);
                       state.acertos += 1;
-                      const ganho = 10 + Math.min(20, (state.combo - 1) * 2);
+                      const extraSaco = item.especial === 'saco' ? 25 : (item.bonus || 0);
+                      const ganho = 10 + extraSaco + Math.min(20, (state.combo - 1) * 2);
                       state.pontos += ganho;
                       if (state.pontos > state.recorde) {
                         state.recorde = state.pontos;
@@ -1377,8 +1541,8 @@ with aba_jogar:
                       }
                       state.binBounce = 1;
                       playSound(sons.acerto);
-                      addBurst(item.x, 268, LIXEIRAS[state.tipoAtivo].cor);
-                      addPopup(item.x, 245, `+${ganho}`, '#15803D');
+                      addBurst(item.x, 300, LIXEIRAS[state.tipoAtivo].cor);
+                      addPopup(item.x, 270, `+${ganho}`, '#15803D');
                       checkBadges();
 
                       if (MODO_JOGO === 'campanha' && state.acertos >= 40) {
@@ -1387,24 +1551,16 @@ with aba_jogar:
                         return;
                       }
                     } else {
-                      state.combo = 0;
-                      if (MODO_JOGO !== 'tempo') state.vidas -= 1;
-                      state.shakeTimer = 0.25;
-                      playSound(sons.erro);
-                      addBurst(item.x, 268, '#EF4444');
-                      addPopup(item.x, 245, `Era ${LIXEIRAS[item.tipo].nome}!`, '#B91C1C');
+                      aplicarDano(item.x, `Era ${LIXEIRAS[item.tipo].nome}!`, item.tipo);
                     }
                     state.itens.splice(i, 1);
                     continue;
                   }
 
-                  if (item.y > 335) {
+                  // Caiu no chão
+                  if (item.y > 375) {
                     if (!item.especial) {
-                      state.combo = 0;
-                      if (MODO_JOGO !== 'tempo') state.vidas -= 1;
-                      state.shakeTimer = 0.25;
-                      playSound(sons.erro);
-                      addPopup(item.x, 310, 'Caiu no chão!', '#B91C1C');
+                      aplicarDano(item.x, 'Caiu no chão!', item.tipo);
                     }
                     state.itens.splice(i, 1);
                   }
@@ -1442,7 +1598,7 @@ with aba_jogar:
                 state.popups.forEach(pop => {
                   ctx.save();
                   ctx.globalAlpha = Math.min(1, pop.vida * 1.4);
-                  ctx.font = '700 15px Fredoka, sans-serif';
+                  ctx.font = '700 16px Fredoka, sans-serif';
                   ctx.textAlign = 'center';
                   ctx.strokeStyle = '#FFFFFF';
                   ctx.lineWidth = 4;
@@ -1461,14 +1617,14 @@ with aba_jogar:
                   ctx.fillStyle = '#FACC15';
                   ctx.strokeStyle = INK;
                   ctx.lineWidth = 4;
-                  roundRectPath(130, 145, 220, 64, 20);
+                  roundRectPath(210, 165, 220, 64, 20);
                   ctx.fill();
                   ctx.stroke();
                   ctx.fillStyle = INK;
                   ctx.font = '700 24px Fredoka, sans-serif';
                   ctx.textAlign = 'center';
                   ctx.textBaseline = 'middle';
-                  ctx.fillText('⏸ JOGO PAUSADO', 240, 177);
+                  ctx.fillText('⏸ JOGO PAUSADO', 320, 197);
                   ctx.restore();
                 } else if (!state.rodando) {
                   desenharOverlayInicialOuFim();
@@ -1502,7 +1658,7 @@ with aba_jogar:
               function moverParaPonteiro(clientX) {
                 const rect = canvas.getBoundingClientRect();
                 const relX = ((clientX - rect.left) / rect.width) * canvas.width;
-                state.targetX = Math.max(42, Math.min(canvas.width - 42, relX));
+                state.targetX = Math.max(48, Math.min(canvas.width - 48, relX));
               }
 
               canvas.addEventListener('pointerdown', (e) => {
@@ -1523,9 +1679,9 @@ with aba_jogar:
                 if (['1', '2', '3', '4', '5'].includes(e.key)) {
                   selecionarLixeira(e.key);
                 } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-                  state.targetX = Math.max(42, state.targetX - 38);
+                  state.targetX = Math.max(48, state.targetX - 44);
                 } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-                  state.targetX = Math.min(canvas.width - 42, state.targetX + 38);
+                  state.targetX = Math.min(canvas.width - 48, state.targetX + 44);
                 } else if (e.code === 'Space') {
                   e.preventDefault();
                   if (!state.rodando) iniciarJogo();
@@ -1552,7 +1708,7 @@ with aba_jogar:
             .replace("__MODO_JOGO__", json.dumps(modo_codigo))
         )
 
-        components.html(html_final, height=690, scrolling=False)
+        components.html(html_final, height=640, scrolling=False)
 
     # ==========================================================================
     # COLUNA DIREITA: PÓDIO TOP 5 OFICIAL
