@@ -86,11 +86,6 @@ def _pil_para_data_uri(img: Image.Image, formato: str = "PNG") -> str:
 
 
 def _remover_fundo_xadrez_bordas(img: Image.Image) -> Image.Image:
-    """
-    Remove fundo branco e quadriculado cinza/branco falso (checkerboard)
-    usando flood-fill apenas a partir das bordas externas, preservando
-    nuvens, olhos e textos brancos no interior da arte.
-    """
     rgba = img.convert("RGBA")
     w, h = rgba.size
     pixels = rgba.load()
@@ -137,7 +132,6 @@ def _recortar_relativo(
     transparente: bool = True,
     aparar_borda: bool = True,
 ) -> Image.Image:
-    """Recorta usando coordenadas proporcionais (0.0 a 1.0) independentes da resolução."""
     w, h = img.size
     box = (int(w * x1), int(h * y1), int(w * x2), int(h * y2))
     recorte = img.crop(box)
@@ -165,7 +159,6 @@ def _arquivo_bruto_data_uri(nome_arquivo: str) -> str:
 
 @st.cache_data(show_spinner=False)
 def carregar_e_recortar_dependencias():
-    """Carrega todas as imagens anexadas, recorta cada sprite e devolve URIs prontas."""
     avisos = []
     uris = {
         "tela_inicio": _arquivo_bruto_data_uri("tela_início.jpg"),
@@ -193,7 +186,6 @@ def carregar_e_recortar_dependencias():
             return None
         return Image.open(p).convert("RGBA")
 
-    # 1. Interface Eco Gamer em Português (4 telas + botão Pressione ESPAÇO)
     img_ui = abrir_img("Interface Eco Gamer em Português_2.png") or abrir_img(
         "Interface Eco Gamer em Português.png"
     )
@@ -221,7 +213,6 @@ def carregar_e_recortar_dependencias():
     else:
         avisos.append("Interface Eco Gamer em Português.png")
 
-    # 2. Lixeiras Coloridas para Reciclagem.png
     img_lix = abrir_img("Lixeiras Coloridas para Reciclagem.png")
     if img_lix:
         faixas_x = [(0.01, 0.205), (0.205, 0.402), (0.402, 0.598), (0.598, 0.795), (0.795, 0.99)]
@@ -231,20 +222,19 @@ def carregar_e_recortar_dependencias():
     else:
         avisos.append("Lixeiras Coloridas para Reciclagem.png")
 
-    # 3. Ícones Coloridos de Reciclagem.png
     img_itens = abrir_img("Ícones Coloridos de Reciclagem.png")
     if img_itens:
         coords_itens = [
-            (0.01, 0.14, 0.21, 0.45),  # 0 Jornal (Papel)
-            (0.20, 0.16, 0.43, 0.47),  # 1 Caixa Papelão (Papel)
-            (0.43, 0.09, 0.58, 0.48),  # 2 Garrafa PET (Plástico)
-            (0.58, 0.19, 0.74, 0.48),  # 3 Copo Plástico (Plástico)
-            (0.73, 0.11, 0.86, 0.48),  # 4 Garrafa Vidro (Vidro)
-            (0.85, 0.18, 0.98, 0.48),  # 5 Pote Vidro (Vidro)
-            (0.10, 0.56, 0.28, 0.91),  # 6 Latinha Amarela (Metal)
-            (0.30, 0.57, 0.48, 0.90),  # 7 Lata Aço (Metal)
-            (0.50, 0.53, 0.68, 0.90),  # 8 Maçã (Orgânico)
-            (0.69, 0.52, 0.92, 0.90),  # 9 Casca Banana (Orgânico)
+            (0.01, 0.14, 0.21, 0.45),
+            (0.20, 0.16, 0.43, 0.47),
+            (0.43, 0.09, 0.58, 0.48),
+            (0.58, 0.19, 0.74, 0.48),
+            (0.73, 0.11, 0.86, 0.48),
+            (0.85, 0.18, 0.98, 0.48),
+            (0.10, 0.56, 0.28, 0.91),
+            (0.30, 0.57, 0.48, 0.90),
+            (0.50, 0.53, 0.68, 0.90),
+            (0.69, 0.52, 0.92, 0.90),
         ]
         for x1, y1, x2, y2 in coords_itens:
             rec = _recortar_relativo(img_itens, x1, y1, x2, y2, transparente=True)
@@ -252,7 +242,6 @@ def carregar_e_recortar_dependencias():
     else:
         avisos.append("Ícones Coloridos de Reciclagem.png")
 
-    # 4. Conjunto de power-ups cartunescos para jogo.png
     img_pw = abrir_img("Conjunto de power-ups cartunescos para jogo.png")
     if img_pw:
         mapa_pw = {
@@ -270,14 +259,12 @@ def carregar_e_recortar_dependencias():
     else:
         avisos.append("Conjunto de power-ups cartunescos para jogo.png")
 
-    # 5. Barril Tóxico com Slime Neon.png
     img_barril = abrir_img("Barril Tóxico com Slime Neon.png")
     if img_barril:
         uris["barril_toxico"] = _pil_para_data_uri(_remover_fundo_xadrez_bordas(img_barril))
     else:
         avisos.append("Barril Tóxico com Slime Neon.png")
 
-    # 6. Banners Gamificados de Reciclagem.png (5 banners de ERRO)
     img_err = abrir_img("Banners Gamificados de Reciclagem.png")
     if img_err:
         coords_banners = [
@@ -293,7 +280,6 @@ def carregar_e_recortar_dependencias():
     else:
         avisos.append("Banners Gamificados de Reciclagem.png")
 
-    # 7. Banners Coloridos da Reciclagem.png (5 banners de DICA tecla 1-5)
     img_dica = abrir_img("Banners Coloridos da Reciclagem.png")
     if img_dica:
         coords_dicas = [
@@ -309,17 +295,16 @@ def carregar_e_recortar_dependencias():
     else:
         avisos.append("Banners Coloridos da Reciclagem.png")
 
-    # 8. Turma Eco_ Evolução e Amigos.png
     img_turma = abrir_img("Turma Eco_ Evolução e Amigos.png")
     if img_turma:
         coords_mascotes = [
-            (0.09, 0.05, 0.33, 0.51),
-            (0.35, 0.01, 0.62, 0.51),
-            (0.62, 0.01, 0.92, 0.52),
-            (0.04, 0.51, 0.27, 0.99),
-            (0.27, 0.51, 0.50, 0.99),
-            (0.50, 0.51, 0.74, 0.99),
-            (0.74, 0.51, 0.96, 0.99),
+            (0.09, 0.05, 0.33, 0.51),   # 0 Planeta Iniciante
+            (0.35, 0.01, 0.62, 0.51),   # 1 Planeta Explorador
+            (0.62, 0.01, 0.92, 0.52),   # 2 Super Guardião Eco
+            (0.04, 0.51, 0.27, 0.99),   # 3 Lixeirinha Verde
+            (0.27, 0.51, 0.50, 0.99),   # 4 Gotinha Azul
+            (0.50, 0.51, 0.74, 0.99),   # 5 Árvore Sabedoria
+            (0.74, 0.51, 0.96, 0.99),   # 6 Folhinha Ágil
         ]
         for x1, y1, x2, y2 in coords_mascotes:
             rec = _recortar_relativo(img_turma, x1, y1, x2, y2, transparente=True)
@@ -334,7 +319,7 @@ assets_uri, arquivos_em_falta = carregar_e_recortar_dependencias()
 
 
 # ==============================================================================
-# DESIGN SYSTEM NEO-CARTOON / PLAYFUL UI (CENTRALIZADO E AMPLO)
+# DESIGN SYSTEM NEO-CARTOON / PLAYFUL UI
 # ==============================================================================
 st.html(
     """
@@ -570,7 +555,6 @@ st.html(
 
       button[data-baseweb="tab"][aria-selected="true"] {
         background: var(--eco-yellow) !important;
-        transform: translateY(-2px) !important;
         box-shadow: 0 6px 0 var(--ink), var(--gloss-subtle) !important;
       }
 
@@ -588,23 +572,6 @@ st.html(
         font-size: 1.2rem;
         margin-top: 0;
         margin-bottom: 8px;
-      }
-      .mascote-strip {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 14px;
-        background: #FFFFFF;
-        border: var(--border-ink);
-        border-radius: 22px;
-        padding: 16px;
-        margin-top: 18px;
-        box-shadow: 0 6px 0 var(--ink);
-      }
-      .mascote-strip img {
-        height: 110px;
-        width: auto;
-        object-fit: contain;
       }
     </style>
 
@@ -632,28 +599,27 @@ if arquivos_em_falta:
 
 
 # ==============================================================================
-# ABAS PRINCIPAIS: JOGO + PÓDIO | ENCICLOPÉDIA "APRENDA JOGANDO"
+# ABAS PRINCIPAIS: JOGO + PÓDIO | ÁLBUM DA TURMA & ENCICLOPÉDIA
 # ==============================================================================
-aba_jogar, aba_guia = st.tabs(["🎮 Jogar & Pódio Oficial", "📚 Enciclopédia: Aprenda Jogando"])
+aba_jogar, aba_guia = st.tabs(["🎮 Jogar & Pódio Oficial", "🏆 Álbum Turma Eco & Guia"])
 
 with aba_jogar:
-    # Controles centralizados acima do quadro do jogo
     _, col_ctrl, _ = st.columns([0.1, 1, 0.1])
     with col_ctrl:
         c_nome, c_modo = st.columns([1.2, 1])
         with c_nome:
             nome_jogador = st.text_input(
-                "👤 Seu apelido (obrigatório para jogar):",
+                "👤 Seu apelido (salva automaticamente seu progresso e checkpoint):",
                 value=st.session_state.get("apelido_persistido", ""),
                 max_chars=20,
-                placeholder="Digite seu nome para liberar o jogo...",
+                placeholder="Digite seu nome para carregar ou iniciar...",
                 key="input_apelido",
             )
         with c_modo:
             modo_label = st.selectbox(
                 "🕹️ Modo de Jogo:",
                 [
-                    "🚩 Campanha (40 itens)",
+                    "🚩 Campanha (5 Fases / 40 pts)",
                     "♾️ Infinito (Arcade)",
                     "⏱️ Contra o Relógio (60s)",
                 ],
@@ -670,7 +636,7 @@ with aba_jogar:
         else ("infinito" if "Infinito" in modo_label else "tempo")
     )
 
-    html_template = """
+    html_jogo = """
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
@@ -738,6 +704,11 @@ with aba_jogar:
           box-shadow: 0 6px 0 var(--ink);
         }
 
+        .canvas-frame.fever-glow {
+          border-color: #F59E0B;
+          box-shadow: 0 0 0 4px #FACC15, 0 8px 0 var(--ink);
+        }
+
         canvas {
           width: 100%;
           height: auto;
@@ -770,15 +741,15 @@ with aba_jogar:
         #banner-status-podio {
           display: none;
           position: absolute;
-          bottom: 165px;
+          bottom: 172px;
           left: 50%;
           transform: translateX(-50%);
           background: var(--eco-yellow);
           color: var(--ink);
           font-family: 'Fredoka', sans-serif;
           font-weight: 700;
-          font-size: 15px;
-          padding: 10px 22px;
+          font-size: 14.5px;
+          padding: 9px 20px;
           border-radius: 999px;
           box-shadow: 0 5px 0 var(--ink);
           border: var(--border-ink);
@@ -838,13 +809,13 @@ with aba_jogar:
           justify-content: space-between;
           align-items: center;
           gap: 8px;
-          font-size: 14px;
+          font-size: 13.5px;
           font-weight: 800;
         }
 
         .acoes {
           display: flex;
-          gap: 8px;
+          gap: 7px;
           flex-wrap: wrap;
         }
 
@@ -853,9 +824,9 @@ with aba_jogar:
           color: var(--ink);
           border: 2.5px solid var(--ink);
           border-radius: 999px;
-          padding: 7px 15px;
+          padding: 7px 14px;
           font-family: 'Fredoka', sans-serif;
-          font-size: 14px;
+          font-size: 13.5px;
           font-weight: 700;
           cursor: pointer;
           box-shadow: 0 3px 0 var(--ink);
@@ -863,6 +834,20 @@ with aba_jogar:
 
         #btn-iniciar-top {
           background: var(--eco-green);
+          color: #FFFFFF;
+          text-shadow: 0 1.5px 0 var(--ink);
+        }
+
+        #btn-continuar-save {
+          display: none;
+          background: #F59E0B;
+          color: #FFFFFF;
+          text-shadow: 0 1.5px 0 var(--ink);
+        }
+
+        #btn-baixar-card {
+          display: none;
+          background: #2563EB;
           color: #FFFFFF;
           text-shadow: 0 1.5px 0 var(--ink);
         }
@@ -898,7 +883,7 @@ with aba_jogar:
     </head>
     <body>
       <div class="game-wrapper">
-        <div class="canvas-frame">
+        <div class="canvas-frame" id="canvas-frame">
           <canvas id="game" width="800" height="450" tabindex="0"></canvas>
         </div>
 
@@ -916,7 +901,9 @@ with aba_jogar:
         <div class="barra-inferior">
           <span id="status-foco">Digite seu nome acima e clique em Jogar</span>
           <div class="acoes">
-            <button class="btn-mini" id="btn-iniciar-top" type="button">▶ Jogar</button>
+            <button class="btn-mini" id="btn-continuar-save" type="button">⏩ Continuar Save</button>
+            <button class="btn-mini" id="btn-iniciar-top" type="button">▶ Novo Jogo</button>
+            <button class="btn-mini" id="btn-baixar-card" type="button">📸 Card Recorde</button>
             <button class="btn-mini" id="btn-pausar" type="button">⏸ Pausar</button>
             <button class="btn-mini" id="btn-mute" type="button">🔊 Som</button>
           </div>
@@ -935,9 +922,12 @@ with aba_jogar:
 
           const canvas = document.getElementById('game');
           const ctx = canvas.getContext('2d');
+          const canvasFrame = document.getElementById('canvas-frame');
 
           const btnLixeiras = document.querySelectorAll('.btn-lixeira');
           const btnIniciar = document.getElementById('btn-iniciar-top');
+          const btnContinuar = document.getElementById('btn-continuar-save');
+          const btnBaixarCard = document.getElementById('btn-baixar-card');
           const btnPausar = document.getElementById('btn-pausar');
           const btnMute = document.getElementById('btn-mute');
           const statusFoco = document.getElementById('status-foco');
@@ -946,6 +936,65 @@ with aba_jogar:
           const bannerAvisoNome = document.getElementById('banner-aviso-nome');
 
           const INK = '#1E293B';
+
+          // ==================================================================
+          // SINTETIZADOR DE ÁUDIO WEB AUDIO API (SEM ARQUIVOS EXTRAS)
+          // ==================================================================
+          let audioCtx = null;
+          let muted = false;
+
+          function tocarSintetizador(tipo, comboAtual = 1) {
+            if (muted) return;
+            try {
+              if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+              }
+              if (audioCtx.state === 'suspended') audioCtx.resume();
+              const now = audioCtx.currentTime;
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+
+              if (tipo === 'troca') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(580, now + 0.06);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.start(now);
+                osc.stop(now + 0.07);
+              } else if (tipo === 'combo') {
+                const freqBase = Math.min(920, 440 + comboAtual * 35);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freqBase, now);
+                osc.frequency.exponentialRampToValueAtTime(freqBase * 1.25, now + 0.11);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.12);
+              } else if (tipo === 'powerup') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.07);
+                osc.frequency.setValueAtTime(783.99, now + 0.14);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+              } else if (tipo === 'fever') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(392, now);
+                osc.frequency.setValueAtTime(523.25, now + 0.08);
+                osc.frequency.setValueAtTime(659.25, now + 0.16);
+                osc.frequency.setValueAtTime(1046.5, now + 0.24);
+                gain.gain.setValueAtTime(0.10, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.40);
+                osc.start(now);
+                osc.stop(now + 0.40);
+              }
+            } catch (_) {}
+          }
 
           function loadImg(src) {
             const img = new Image();
@@ -956,7 +1005,6 @@ with aba_jogar:
             return src ? new Audio(src) : null;
           }
 
-          // Desenha qualquer sprite preservando 100% da proporção original (zero achatamento)
           function drawImageProporcional(img, cx, cy, maxW, maxH) {
             if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
             const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
@@ -977,6 +1025,7 @@ with aba_jogar:
             lixo: (URIS.lixo || []).map(loadImg),
             bannersErro: (URIS.banners_erro || []).map(loadImg),
             bannersDica: (URIS.banners_dica || []).map(loadImg),
+            mascotes: (URIS.mascotes || []).map(loadImg),
             extras: {
               coringa: loadImg(URIS.extras?.coringa),
               vida: loadImg(URIS.extras?.vida),
@@ -995,7 +1044,6 @@ with aba_jogar:
             vitoria: loadAudio(URIS.som_vitoria),
           };
 
-          let muted = false;
           function playSound(aud) {
             if (!aud || muted) return;
             try {
@@ -1012,19 +1060,24 @@ with aba_jogar:
             5: { nome: 'ORGÂNICO', cor: '#92400E', idx: 4 }
           };
 
-          const ITENS_NORMAIS = [
-            { tipo: 1, sprite: imgs.lixo[0] },
-            { tipo: 1, sprite: imgs.lixo[1] },
-            { tipo: 2, sprite: imgs.lixo[2] },
-            { tipo: 2, sprite: imgs.lixo[3] },
-            { tipo: 3, sprite: imgs.lixo[4] },
-            { tipo: 3, sprite: imgs.lixo[5] },
-            { tipo: 4, sprite: imgs.lixo[6] },
-            { tipo: 4, sprite: imgs.lixo[7] },
-            { tipo: 5, sprite: imgs.lixo[8] },
-            { tipo: 5, sprite: imgs.lixo[9] },
-            { tipo: 5, sprite: imgs.extras.pizza, bonus: 2 }
+          const ITENS_FASE_1 = [
+            { tipo: 1, sprite: imgs.lixo[0] }, // Jornal
+            { tipo: 1, sprite: imgs.lixo[1] }, // Papelão
+            { tipo: 2, sprite: imgs.lixo[2] }, // Garrafa PET
+            { tipo: 2, sprite: imgs.lixo[3] }, // Copo Plástico
+            { tipo: 5, sprite: imgs.lixo[8] }, // Maçã
+            { tipo: 5, sprite: imgs.lixo[9] }  // Banana
           ];
+
+          const ITENS_TODOS = [
+            ...ITENS_FASE_1,
+            { tipo: 3, sprite: imgs.lixo[4] }, // Garrafa Vidro
+            { tipo: 3, sprite: imgs.lixo[5] }, // Pote Vidro
+            { tipo: 4, sprite: imgs.lixo[6] }, // Latinha
+            { tipo: 4, sprite: imgs.lixo[7] }  // Lata Aço
+          ];
+
+          const ITEM_PIZZA = { tipo: 5, sprite: imgs.extras.pizza, bonus: 2 };
 
           const ITENS_ESPECIAIS = [
             { tipo: 0, sprite: imgs.extras.coringa, especial: 'coringa' },
@@ -1037,13 +1090,56 @@ with aba_jogar:
           ];
 
           const BADGES_DEF = [
-            { id: 'primeiro', label: '🌱 1ª Coleta', req: (s) => s.acertos >= 1 },
-            { id: 'combo5', label: '⚡ Combo 5x', req: (s) => s.maxCombo >= 5 },
-            { id: 'eco20', label: '🏆 20 Acertos', req: (s) => s.acertos >= 20 },
-            { id: 'mestre40', label: '🌍 Mestre 40/40', req: (s) => s.acertos >= 40 }
+            { id: 'primeiro', label: '🌱 1ª Coleta', req: (p) => p.totalAcertos >= 1 },
+            { id: 'combo5', label: '⚡ Combo 5x', req: (p) => p.melhorCombo >= 5 },
+            { id: 'fever10', label: '🔥 Fever 10x', req: (p) => p.melhorCombo >= 10 },
+            { id: 'escudo3', label: '💧 Gotinha Protetora', req: (p) => p.escudosUsados >= 2 },
+            { id: 'eco25', label: '🌳 Árvore Guardiã', req: (p) => p.totalAcertos >= 25 },
+            { id: 'mestre40', label: '🌍 Super Guardião 40/40', req: (p) => p.recordes.campanha >= 40 }
           ];
 
-          const unlockedBadges = new Set();
+          // ==================================================================
+          // SISTEMA DE SAVE AUTOMÁTICO POR APELIDO DO JOGADOR
+          // ==================================================================
+          function chaveSaveJogador() {
+            const slug = (NOME_JOGADOR || '').trim().toLowerCase();
+            return slug ? `ecoguia_perfil_${slug}` : null;
+          }
+
+          function carregarPerfilJogador() {
+            const padrao = {
+              recordes: { campanha: 0, infinito: 0, tempo: 0 },
+              totalAcertos: 0,
+              melhorCombo: 0,
+              escudosUsados: 0,
+              badges: [],
+              checkpointCampanha: null
+            };
+            const key = chaveSaveJogador();
+            if (!key) return padrao;
+            try {
+              const raw = localStorage.getItem(key);
+              if (!raw) return padrao;
+              const obj = JSON.parse(raw);
+              return {
+                ...padrao,
+                ...obj,
+                recordes: { ...padrao.recordes, ...(obj.recordes || {}) }
+              };
+            } catch (_) {
+              return padrao;
+            }
+          }
+
+          let perfil = carregarPerfilJogador();
+
+          function salvarPerfilJogador() {
+            const key = chaveSaveJogador();
+            if (!key) return;
+            try {
+              localStorage.setItem(key, JSON.stringify(perfil));
+            } catch (_) {}
+          }
 
           function utf8ToBase64(str) {
             const bytes = new TextEncoder().encode(str);
@@ -1059,19 +1155,14 @@ with aba_jogar:
             return new TextDecoder().decode(bytes);
           }
 
-          // Grava diretamente no GitHub via API REST (sem bloqueio de sandbox de iframe)
-          async function registrarPontuacaoNoGitHub(ptsFinal, acertosFinal) {
+          // ==================================================================
+          // ENVIO DIRETO AO GITHUB (PÓDIO + NUVEM DE PROGRESSO)
+          // ==================================================================
+          async function registrarPontuacaoNoGitHub(ptsFinal, faseFinal) {
             const limiteModo = MODO_JOGO === 'campanha' ? 40 : 999;
             const pts = Math.max(0, Math.min(limiteModo, Math.round(ptsFinal)));
-            if (pts <= 0 || !NOME_JOGADOR) return;
+            if (pts <= 0 || !NOME_JOGADOR || !GH_TOKEN || !GH_REPO) return;
 
-            if (!GH_TOKEN || !GH_REPO) {
-              bannerPodio.style.display = 'block';
-              bannerPodio.textContent = '⚠️ Configure GITHUB_TOKEN e GITHUB_REPO nos Secrets!';
-              return;
-            }
-
-            const faseAlcancada = Math.max(1, Math.min(5, Math.floor(acertosFinal / 8) + 1));
             bannerPodio.style.display = 'block';
             bannerPodio.textContent = `⏳ Gravando ${pts} pts de ${NOME_JOGADOR} no GitHub...`;
 
@@ -1091,11 +1182,10 @@ with aba_jogar:
               if (getResp.ok) {
                 const payload = await getResp.json();
                 shaAtual = payload.sha;
-                const decodificado = base64ToUtf8(payload.content);
-                const parsed = JSON.parse(decodificado);
+                const parsed = JSON.parse(base64ToUtf8(payload.content));
                 if (Array.isArray(parsed)) listaAtual = parsed;
               } else if (getResp.status !== 404) {
-                throw new Error(`HTTP ${getResp.status} ao ler ranking.json`);
+                throw new Error(`HTTP ${getResp.status}`);
               }
 
               const agora = new Date();
@@ -1105,7 +1195,7 @@ with aba_jogar:
               listaAtual.push({
                 nome: NOME_JOGADOR,
                 pontos: pts,
-                fase: faseAlcancada,
+                fase: Math.max(1, Math.min(5, faseFinal)),
                 modo: MODO_JOGO,
                 data: dataStr
               });
@@ -1125,11 +1215,10 @@ with aba_jogar:
                   unicos.push(item);
                 }
               }
-              const top5 = unicos.slice(0, 5);
 
               const body = {
                 message: `chore: registra ${pts} pts de ${NOME_JOGADOR} (${MODO_JOGO})`,
-                content: utf8ToBase64(JSON.stringify(top5, null, 2))
+                content: utf8ToBase64(JSON.stringify(unicos.slice(0, 5), null, 2))
               };
               if (shaAtual) body.sha = shaAtual;
 
@@ -1139,17 +1228,17 @@ with aba_jogar:
                 body: JSON.stringify(body)
               });
 
-              if (!putResp.ok) {
-                throw new Error(`HTTP ${putResp.status} ao gravar ranking.json`);
-              }
+              if (!putResp.ok) throw new Error(`HTTP ${putResp.status}`);
 
-              bannerPodio.textContent = `✅ ${pts} pts salvos! Workflow disparado — clique em Atualizar Pódio abaixo.`;
-              statusFoco.textContent = `✅ Pontuação registrada no GitHub! Clique em "Atualizar Pódio".`;
+              bannerPodio.textContent = `✅ ${pts} pts salvos! Clique em "Atualizar Pódio" abaixo.`;
             } catch (err) {
               bannerPodio.textContent = `❌ Erro ao salvar no GitHub: ${err.message}`;
             }
           }
 
+          // ==================================================================
+          // ESTADO DO JOGO
+          // ==================================================================
           const state = {
             rodando: false,
             pausado: false,
@@ -1159,15 +1248,19 @@ with aba_jogar:
             playerX: 400,
             targetX: 400,
             pontos: 0,
-            recorde: Number(localStorage.getItem('ecoguia_arcade_best') || 0),
+            faseAtual: 1,
             vidas: 3,
             combo: 0,
-            maxCombo: 0,
+            maxComboPartida: 0,
             acertos: 0,
             tempoRestante: 60,
             imaTimer: 0,
             freezeTimer: 0,
+            feverTimer: 0,
             escudoAtivo: false,
+            avisoFaseTexto: '',
+            avisoFaseTimer: 0,
+            missao: null, // { tipo, nome, meta, atual, bonus }
             bannerErroIdx: -1,
             bannerErroTimer: 0,
             bannerDicaIdx: -1,
@@ -1178,29 +1271,80 @@ with aba_jogar:
             spawnTimer: 0
           };
 
+          function gerarNovaMissao() {
+            const tipos = [1, 2, 3, 4, 5];
+            const t = tipos[Math.floor(Math.random() * tipos.length)];
+            state.missao = {
+              tipo: t,
+              nome: LIXEIRAS[t].nome,
+              cor: LIXEIRAS[t].cor,
+              meta: 3,
+              atual: 0,
+              bonus: MODO_JOGO === 'campanha' ? 2 : 25
+            };
+          }
+
           function renderBadges() {
+            const setOk = new Set(perfil.badges || []);
             badgesContainer.innerHTML = BADGES_DEF.map(b => {
-              const ok = unlockedBadges.has(b.id);
+              const ok = setOk.has(b.id);
               return `<span class="badge-pill ${ok ? 'unlocked' : ''}">${b.label}</span>`;
             }).join('');
           }
 
-          function checkBadges() {
-            let mudou = false;
+          function atualizarConquistasESave() {
+            if (state.pontos > (perfil.recordes[MODO_JOGO] || 0)) {
+              perfil.recordes[MODO_JOGO] = state.pontos;
+            }
+            if (state.combo > perfil.melhorCombo) {
+              perfil.melhorCombo = state.combo;
+            }
+            const setOk = new Set(perfil.badges || []);
+            let desbloqueouNova = false;
             BADGES_DEF.forEach(b => {
-              if (!unlockedBadges.has(b.id) && b.req(state)) {
-                unlockedBadges.add(b.id);
-                mudou = true;
-                addPopup(state.playerX, 275, `Medalha: ${b.label}!`, '#FACC15');
+              if (!setOk.has(b.id) && b.req(perfil)) {
+                setOk.add(b.id);
+                desbloqueouNova = true;
+                addPopup(state.playerX, 270, `Conquista: ${b.label}!`, '#FACC15');
               }
             });
-            if (mudou) renderBadges();
+            perfil.badges = Array.from(setOk);
+
+            if (MODO_JOGO === 'campanha' && state.rodando && !state.gameOver && state.pontos > 0) {
+              perfil.checkpointCampanha = {
+                pontos: state.pontos,
+                faseAtual: state.faseAtual,
+                vidas: state.vidas,
+                acertos: state.acertos
+              };
+            }
+            salvarPerfilJogador();
+            if (desbloqueouNova) renderBadges();
+          }
+
+          function atualizarBotaoCheckpoint() {
+            if (
+              NOME_JOGADOR &&
+              MODO_JOGO === 'campanha' &&
+              perfil.checkpointCampanha &&
+              perfil.checkpointCampanha.pontos > 0 &&
+              perfil.checkpointCampanha.pontos < 40
+            ) {
+              const cp = perfil.checkpointCampanha;
+              btnContinuar.style.display = 'inline-block';
+              btnContinuar.textContent = `⏩ Continuar Fase ${cp.faseAtual} (${cp.pontos} pts)`;
+            } else {
+              btnContinuar.style.display = 'none';
+            }
           }
 
           function selecionarLixeira(tipo) {
             const t = Number(tipo);
             if (!LIXEIRAS[t]) return;
-            state.tipoAtivo = t;
+            if (state.tipoAtivo !== t) {
+              state.tipoAtivo = t;
+              tocarSintetizador('troca');
+            }
             btnLixeiras.forEach(btn => {
               btn.classList.toggle('ativa', Number(btn.dataset.tipo) === t);
             });
@@ -1214,25 +1358,26 @@ with aba_jogar:
             }, 3200);
           }
 
-          function iniciarJogo() {
+          function iniciarJogo(usarCheckpoint = false) {
             if (!NOME_JOGADOR || NOME_JOGADOR.trim().length === 0) {
               avisarNomeObrigatorio();
               return;
             }
             bannerAvisoNome.style.display = 'none';
             bannerPodio.style.display = 'none';
+            btnBaixarCard.style.display = 'none';
+            canvasFrame.classList.remove('fever-glow');
+
             state.rodando = true;
             state.pausado = false;
             state.gameOver = false;
             state.vitoria = false;
-            state.pontos = 0;
-            state.vidas = 3;
             state.combo = 0;
-            state.maxCombo = 0;
-            state.acertos = 0;
+            state.maxComboPartida = 0;
             state.tempoRestante = 60;
             state.imaTimer = 0;
             state.freezeTimer = 0;
+            state.feverTimer = 0;
             state.escudoAtivo = false;
             state.bannerErroTimer = 0;
             state.bannerDicaTimer = 0;
@@ -1240,9 +1385,33 @@ with aba_jogar:
             state.particulas = [];
             state.popups = [];
             state.spawnTimer = 0.35;
+
+            if (usarCheckpoint && perfil.checkpointCampanha) {
+              const cp = perfil.checkpointCampanha;
+              state.pontos = cp.pontos;
+              state.faseAtual = cp.faseAtual;
+              state.vidas = cp.vidas;
+              state.acertos = cp.acertos;
+              state.avisoFaseTexto = `FASE ${state.faseAtual} RETOMADA!`;
+              state.avisoFaseTimer = 2.4;
+            } else {
+              state.pontos = 0;
+              state.faseAtual = 1;
+              state.vidas = 3;
+              state.acertos = 0;
+              state.avisoFaseTexto = MODO_JOGO === 'campanha' ? 'FASE 1 — INÍCIO DA MISSÃO!' : 'VALENDO!';
+              state.avisoFaseTimer = 2.2;
+              if (MODO_JOGO === 'campanha') {
+                perfil.checkpointCampanha = null;
+                salvarPerfilJogador();
+              }
+            }
+
+            gerarNovaMissao();
+            atualizarBotaoCheckpoint();
             btnIniciar.textContent = '↻ Reiniciar';
             btnPausar.textContent = '⏸ Pausar';
-            statusFoco.textContent = `Jogando como ${NOME_JOGADOR} • Teclas 1-5 mudam a lixeira`;
+            statusFoco.textContent = `Jogando: ${NOME_JOGADOR} • Recorde neste modo: ${perfil.recordes[MODO_JOGO] || 0} pts`;
             canvas.focus();
             spawnItem();
           }
@@ -1253,21 +1422,30 @@ with aba_jogar:
             btnPausar.textContent = state.pausado ? '▶ Retomar' : '⏸ Pausar';
           }
 
-          function spawnItem() {
-            const ehEspecial = Math.random() < 0.22;
-            const lista = ehEspecial ? ITENS_ESPECIAIS : ITENS_NORMAIS;
-            const modelo = lista[Math.floor(Math.random() * lista.length)];
-            const nivel = Math.min(2.1, 1 + state.acertos / 35);
+          function spawnItem(forcarNormal = false) {
+            const ehEspecial = !forcarNormal && state.feverTimer <= 0 && Math.random() < 0.22;
+            let modelo;
+            if (ehEspecial) {
+              modelo = ITENS_ESPECIAIS[Math.floor(Math.random() * ITENS_ESPECIAIS.length)];
+            } else if (state.faseAtual === 1 && MODO_JOGO === 'campanha') {
+              modelo = ITENS_FASE_1[Math.floor(Math.random() * ITENS_FASE_1.length)];
+            } else if (state.faseAtual >= 3 && Math.random() < 0.16) {
+              modelo = ITEM_PIZZA; // Pegadinha: pizza engordurada vai no Orgânico!
+            } else {
+              modelo = ITENS_TODOS[Math.floor(Math.random() * ITENS_TODOS.length)];
+            }
+
+            const multFase = 1 + (state.faseAtual - 1) * 0.16;
             state.itens.push({
               ...modelo,
               x: 85 + Math.random() * (canvas.width - 170),
               y: -30,
-              vy: (105 + Math.random() * 35) * nivel
+              vy: (102 + Math.random() * 32) * multFase
             });
           }
 
           function addPopup(x, y, texto, cor = '#FFFFFF') {
-            state.popups.push({ x, y, texto, cor, vida: 1.05 });
+            state.popups.push({ x, y, texto, cor, vida: 1.1 });
           }
 
           function addBurst(x, y, cor) {
@@ -1291,7 +1469,8 @@ with aba_jogar:
           }
 
           function desenharCenario() {
-            const bg = state.acertos >= 20 ? imgs.bg2 : imgs.bg1;
+            const usaCenario2 = state.faseAtual >= 4 || state.acertos >= 24;
+            const bg = usaCenario2 ? imgs.bg2 : imgs.bg1;
             if (bg && bg.complete && bg.naturalWidth > 0) {
               ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
             } else {
@@ -1303,6 +1482,10 @@ with aba_jogar:
               ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
               ctx.fillRect(0, 0, canvas.width, canvas.height);
             }
+            if (state.feverTimer > 0) {
+              ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
           }
 
           function desenharLixeiraPlayer() {
@@ -1312,6 +1495,14 @@ with aba_jogar:
             const y = 376;
 
             ctx.save();
+
+            if (state.feverTimer > 0) {
+              ctx.strokeStyle = '#FACC15';
+              ctx.lineWidth = 5;
+              ctx.beginPath();
+              ctx.arc(x, y, 64, 0, Math.PI * 2);
+              ctx.stroke();
+            }
 
             if (state.escudoAtivo) {
               ctx.strokeStyle = '#38BDF8';
@@ -1354,68 +1545,125 @@ with aba_jogar:
 
           function desenharHUD() {
             ctx.save();
+
+            // 1. Pílula de Pontos + Evolução Visual do Mascote Planeta
             ctx.fillStyle = '#FFFFFF';
             ctx.strokeStyle = INK;
             ctx.lineWidth = 3;
-            roundRectPath(16, 14, 175, 38, 19);
+            roundRectPath(14, 12, 215, 44, 22);
             ctx.fill();
             ctx.stroke();
 
+            const idxEvolucao = state.pontos >= 26 ? 2 : (state.pontos >= 11 ? 1 : 0);
+            const spriteMascote = imgs.mascotes[idxEvolucao];
+            drawImageProporcional(spriteMascote, 38, 34, 38, 38);
+
             ctx.fillStyle = INK;
-            ctx.font = '700 16px Fredoka, sans-serif';
+            ctx.font = '700 15px Fredoka, sans-serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            const labelPts = MODO_JOGO === 'campanha' ? `⭐ ${state.pontos}/40 pts` : `⭐ ${state.pontos} pts`;
-            ctx.fillText(labelPts, 30, 33);
+            const labelPts = MODO_JOGO === 'campanha'
+              ? `F${state.faseAtual} • ${state.pontos}/40 pts`
+              : `⭐ ${state.pontos} pts`;
+            ctx.fillText(labelPts, 62, 34);
 
-            roundRectPath(202, 14, 180, 38, 19);
+            // 2. Pílula de Vidas / Tempo / Combo
+            roundRectPath(238, 12, 175, 44, 22);
             ctx.fill();
             ctx.stroke();
 
             const coracoes = '❤️'.repeat(Math.max(0, state.vidas)) + '🤍'.repeat(Math.max(0, 3 - state.vidas));
-            ctx.font = '700 14px Nunito, sans-serif';
+            ctx.font = '700 13.5px Nunito, sans-serif';
             ctx.textAlign = 'center';
             if (MODO_JOGO === 'tempo') {
-              ctx.fillText(`⏱️ ${Math.ceil(state.tempoRestante)}s  🔥${state.combo}x`, 292, 33);
+              ctx.fillText(`⏱️ ${Math.ceil(state.tempoRestante)}s  🔥${state.combo}x`, 325, 34);
             } else {
-              ctx.fillText(state.combo >= 2 ? `${coracoes}  🔥${state.combo}x` : coracoes, 292, 33);
+              ctx.fillText(state.combo >= 2 ? `${coracoes} 🔥${state.combo}x` : coracoes, 325, 34);
             }
 
-            let badgeX = canvas.width - 16;
-            if (state.imaTimer > 0) {
-              const txt = `🧲 ${Math.ceil(state.imaTimer)}s`;
-              ctx.fillStyle = '#FEF08A';
-              roundRectPath(badgeX - 80, 14, 80, 36, 18);
+            // 3. Desafio Relâmpago (Missão Ativa) no canto superior direito
+            if (state.missao) {
+              ctx.fillStyle = '#FEFCE8';
+              roundRectPath(canvas.width - 235, 12, 221, 44, 22);
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.fillStyle = state.missao.cor;
+              ctx.beginPath();
+              ctx.arc(canvas.width - 213, 34, 10, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.fillStyle = INK;
+              ctx.font = '800 12.5px Nunito, sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText(
+                `Missão ${state.missao.nome}: ${state.missao.atual}/${state.missao.meta} (+${state.missao.bonus})`,
+                canvas.width - 196,
+                34
+              );
+            }
+
+            // 4. Timers de Fever / Power-ups abaixo do HUD
+            let badgeX = 14;
+            if (state.feverTimer > 0) {
+              ctx.fillStyle = '#FACC15';
+              roundRectPath(badgeX, 64, 165, 30, 15);
               ctx.fill();
               ctx.stroke();
               ctx.fillStyle = INK;
-              ctx.fillText(txt, badgeX - 40, 32);
-              badgeX -= 88;
+              ctx.font = '700 13px Fredoka, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`🔥 FEVER 2X (${Math.ceil(state.feverTimer)}s)`, badgeX + 82, 79);
+              badgeX += 173;
+            }
+            if (state.imaTimer > 0) {
+              ctx.fillStyle = '#FEF08A';
+              roundRectPath(badgeX, 64, 82, 30, 15);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = INK;
+              ctx.textAlign = 'center';
+              ctx.fillText(`🧲 ${Math.ceil(state.imaTimer)}s`, badgeX + 41, 79);
+              badgeX += 90;
             }
             if (state.freezeTimer > 0) {
-              const txt = `❄️ ${Math.ceil(state.freezeTimer)}s`;
               ctx.fillStyle = '#BAE6FD';
-              roundRectPath(badgeX - 80, 14, 80, 36, 18);
+              roundRectPath(badgeX, 64, 82, 30, 15);
               ctx.fill();
               ctx.stroke();
               ctx.fillStyle = INK;
-              ctx.fillText(txt, badgeX - 40, 32);
-              badgeX -= 88;
+              ctx.textAlign = 'center';
+              ctx.fillText(`❄️ ${Math.ceil(state.freezeTimer)}s`, badgeX + 41, 79);
+              badgeX += 90;
             }
             if (state.escudoAtivo) {
-              const txt = `🛡️ Ativo`;
               ctx.fillStyle = '#DBEAFE';
-              roundRectPath(badgeX - 88, 14, 88, 36, 18);
+              roundRectPath(badgeX, 64, 88, 30, 15);
               ctx.fill();
               ctx.stroke();
               ctx.fillStyle = INK;
-              ctx.fillText(txt, badgeX - 44, 32);
+              ctx.textAlign = 'center';
+              ctx.fillText(`🛡️ Ativo`, badgeX + 44, 79);
             }
 
+            // 5. Faixa de Transição de Fase
+            if (state.avisoFaseTimer > 0 && state.avisoFaseTexto) {
+              ctx.fillStyle = '#22C55E';
+              roundRectPath(210, 145, 380, 44, 22);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = '#FFFFFF';
+              ctx.font = '700 18px Fredoka, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(state.avisoFaseTexto, 400, 167);
+            }
+
+            // 6. Banners Educativos de Erro / Dica
             if (state.bannerErroTimer > 0 && state.bannerErroIdx >= 0) {
-              drawImageProporcional(imgs.bannersErro[state.bannerErroIdx], 400, 102, 460, 86);
+              drawImageProporcional(imgs.bannersErro[state.bannerErroIdx], 400, 108, 450, 82);
             } else if (state.bannerDicaTimer > 0 && state.bannerDicaIdx >= 0) {
-              drawImageProporcional(imgs.bannersDica[state.bannerDicaIdx], 400, 102, 440, 82);
+              drawImageProporcional(imgs.bannersDica[state.bannerDicaIdx], 400, 108, 430, 78);
             }
 
             ctx.restore();
@@ -1442,7 +1690,7 @@ with aba_jogar:
                 ctx.fillText('⚠️ DIGITE SEU APELIDO ACIMA', 400, 208);
                 ctx.fillStyle = INK;
                 ctx.font = '800 15px Nunito, sans-serif';
-                ctx.fillText('Para liberar o jogo e registrar sua pontuação no Pódio Top 5,', 400, 240);
+                ctx.fillText('Para salvar seu progresso, mascotes e pontuar no Pódio Top 5,', 400, 240);
                 ctx.fillText('preencha seu nome no campo acima do quadro.', 400, 262);
               }
               ctx.restore();
@@ -1454,19 +1702,20 @@ with aba_jogar:
               }
             }
 
-            ctx.fillStyle = 'rgba(254, 252, 232, 0.95)';
+            const recModo = perfil.recordes[MODO_JOGO] || state.pontos;
+            ctx.fillStyle = 'rgba(254, 252, 232, 0.96)';
             ctx.strokeStyle = INK;
             ctx.lineWidth = 3.5;
-            roundRectPath(210, 285, 380, 46, 23);
+            roundRectPath(195, 285, 410, 46, 23);
             ctx.fill();
             ctx.stroke();
 
             ctx.fillStyle = INK;
-            ctx.font = '800 15px Nunito, sans-serif';
+            ctx.font = '800 14.5px Nunito, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(
-              `⭐ Pontos: ${state.pontos}   •   🏆 Recorde: ${state.recorde}   •   🔥 Combo: ${state.maxCombo}x`,
+              `⭐ Pontos: ${state.pontos}  •  🏆 Seu Recorde: ${recModo}  •  🔥 Combo: ${state.maxComboPartida}x`,
               400,
               308
             );
@@ -1475,25 +1724,104 @@ with aba_jogar:
             ctx.restore();
           }
 
+          // ==================================================================
+          // GERADOR DE CARD PNG COMPARTILHÁVEL DE RECORDE
+          // ==================================================================
+          function baixarCardRecorde() {
+            const c = document.createElement('canvas');
+            c.width = 720;
+            c.height = 400;
+            const g = c.getContext('2d');
+
+            g.fillStyle = '#E0F2FE';
+            g.fillRect(0, 0, 720, 400);
+
+            g.fillStyle = '#22C55E';
+            g.strokeStyle = INK;
+            g.lineWidth = 6;
+            g.beginPath();
+            g.roundRect(24, 24, 672, 352, 28);
+            g.fill();
+            g.stroke();
+
+            g.fillStyle = '#FEFCE8';
+            g.beginPath();
+            g.roundRect(44, 96, 632, 256, 22);
+            g.fill();
+            g.stroke();
+
+            g.fillStyle = '#FFFFFF';
+            g.font = '700 28px Fredoka, sans-serif';
+            g.textAlign = 'center';
+            g.fillText('♻️ ECOGUIA ARCADE — CERTIFICADO DE RECORDE', 360, 68);
+
+            const idxEvolucao = state.pontos >= 26 ? 2 : (state.pontos >= 11 ? 1 : 0);
+            const tituloRank = idxEvolucao === 2 ? 'Super Guardião Eco' : (idxEvolucao === 1 ? 'Planeta Explorador' : 'Planeta Iniciante');
+            const mImg = imgs.mascotes[idxEvolucao];
+            if (mImg && mImg.complete && mImg.naturalWidth > 0) {
+              const s = Math.min(150 / mImg.naturalWidth, 150 / mImg.naturalHeight);
+              g.drawImage(mImg, 75, 135, mImg.naturalWidth * s, mImg.naturalHeight * s);
+            }
+
+            g.fillStyle = INK;
+            g.textAlign = 'left';
+            g.font = '700 26px Fredoka, sans-serif';
+            g.fillText(`Jogador: ${NOME_JOGADOR || 'EcoHerói'}`, 255, 155);
+
+            g.font = '800 20px Nunito, sans-serif';
+            g.fillStyle = '#15803D';
+            g.fillText(`Patente: ${tituloRank}`, 255, 192);
+
+            g.fillStyle = '#2563EB';
+            g.fillText(`Pontuação Final: ${state.pontos} pts (${MODO_JOGO.toUpperCase()})`, 255, 230);
+
+            g.fillStyle = INK;
+            g.fillText(`Recorde Pessoal: ${perfil.recordes[MODO_JOGO] || state.pontos} pts • Combo Máx: ${state.maxComboPartida}x`, 255, 268);
+
+            g.font = '700 15px Nunito, sans-serif';
+            g.fillStyle = '#64748B';
+            g.fillText(`Conquistas desbloqueadas: ${(perfil.badges || []).length}/${BADGES_DEF.length}`, 255, 310);
+
+            const link = document.createElement('a');
+            link.download = `recorde-ecoguia-${(NOME_JOGADOR || 'jogador').toLowerCase()}.png`;
+            link.href = c.toDataURL('image/png');
+            link.click();
+          }
+
           let lastTime = performance.now();
 
           function encerrarPartida(venceu = false) {
             state.gameOver = true;
             state.vitoria = venceu;
             state.rodando = false;
+            canvasFrame.classList.remove('fever-glow');
+            btnBaixarCard.style.display = 'inline-block';
+
+            if (MODO_JOGO === 'campanha') {
+              perfil.checkpointCampanha = null;
+            }
+            atualizarConquistasESave();
+            atualizarBotaoCheckpoint();
+
             playSound(venceu ? sons.vitoria : sons.fim);
             statusFoco.textContent = `Fim de jogo! Pontuação final: ${state.pontos} pts`;
-            registrarPontuacaoNoGitHub(state.pontos, state.acertos);
+            registrarPontuacaoNoGitHub(state.pontos, state.faseAtual);
           }
 
           function aplicarDano(xPopup, textoErro, tipoCorreto = 0) {
             if (state.escudoAtivo) {
               state.escudoAtivo = false;
+              perfil.escudosUsados = (perfil.escudosUsados || 0) + 1;
+              atualizarConquistasESave();
               addBurst(state.playerX, 345, '#38BDF8');
               addPopup(state.playerX, 305, '🛡️ Escudo protegeu!', '#2563EB');
               return;
             }
             state.combo = 0;
+            state.feverTimer = 0;
+            canvasFrame.classList.remove('fever-glow');
+            if (state.missao) state.missao.atual = 0;
+
             if (MODO_JOGO !== 'tempo') state.vidas -= 1;
             playSound(sons.erro);
             addBurst(xPopup, 335, '#EF4444');
@@ -1509,8 +1837,14 @@ with aba_jogar:
           function update(dt) {
             if (state.imaTimer > 0) state.imaTimer = Math.max(0, state.imaTimer - dt);
             if (state.freezeTimer > 0) state.freezeTimer = Math.max(0, state.freezeTimer - dt);
+            if (state.avisoFaseTimer > 0) state.avisoFaseTimer = Math.max(0, state.avisoFaseTimer - dt);
             if (state.bannerErroTimer > 0) state.bannerErroTimer = Math.max(0, state.bannerErroTimer - dt);
             if (state.bannerDicaTimer > 0) state.bannerDicaTimer = Math.max(0, state.bannerDicaTimer - dt);
+
+            if (state.feverTimer > 0) {
+              state.feverTimer = Math.max(0, state.feverTimer - dt);
+              if (state.feverTimer === 0) canvasFrame.classList.remove('fever-glow');
+            }
 
             state.playerX += (state.targetX - state.playerX) * Math.min(1, dt * 16);
 
@@ -1542,10 +1876,19 @@ with aba_jogar:
             state.spawnTimer -= dt;
             if (state.spawnTimer <= 0) {
               spawnItem();
-              state.spawnTimer = Math.max(0.75, 1.75 - state.acertos / 35);
+              // Na Fase 5 cai em dupla ocasionalmente
+              if (state.faseAtual >= 5 && Math.random() < 0.35) {
+                spawnItem(true);
+              }
+              const intervaloBase = state.feverTimer > 0
+                ? 0.55
+                : Math.max(0.72, 1.72 - (state.faseAtual - 1) * 0.18);
+              state.spawnTimer = intervaloBase;
             }
 
-            const fatorVelocidade = state.freezeTimer > 0 ? 0.45 : 1.0;
+            const fatorVelocidade = state.freezeTimer > 0
+              ? 0.45
+              : (state.feverTimer > 0 ? 0.78 : 1.0);
 
             for (let i = state.itens.length - 1; i >= 0; i--) {
               const item = state.itens[i];
@@ -1559,51 +1902,88 @@ with aba_jogar:
 
               const distX = Math.abs(item.x - state.playerX);
               if (item.y >= 335 && item.y <= 390 && distX < 52) {
-                if (item.especial === 'toxico') {
+                if (item.especial === 'toxico' && state.feverTimer <= 0) {
                   aplicarDano(item.x, '☣️ Barril Tóxico!');
                 } else if (item.especial === 'vida') {
                   state.vidas = Math.min(5, state.vidas + 1);
-                  playSound(sons.acerto);
+                  tocarSintetizador('powerup');
                   addBurst(item.x, 335, '#22C55E');
                   addPopup(item.x, 305, '+1 Vida ❤️', '#15803D');
                 } else if (item.especial === 'ima') {
                   state.imaTimer = 5.0;
-                  playSound(sons.acerto);
+                  tocarSintetizador('powerup');
                   addBurst(item.x, 335, '#FACC15');
                   addPopup(item.x, 305, '🧲 Ímã 5s!', '#CA8A04');
                 } else if (item.especial === 'escudo') {
                   state.escudoAtivo = true;
-                  playSound(sons.acerto);
+                  tocarSintetizador('powerup');
                   addBurst(item.x, 335, '#38BDF8');
                   addPopup(item.x, 305, '🛡️ Escudo Ativo!', '#2563EB');
                 } else if (item.especial === 'freeze') {
                   state.freezeTimer = 6.0;
-                  playSound(sons.acerto);
+                  tocarSintetizador('powerup');
                   addBurst(item.x, 335, '#7DD3FC');
                   addPopup(item.x, 305, '❄️ Freeze 6s!', '#0284C7');
-                } else if (item.especial === 'saco' || item.especial === 'coringa' || item.tipo === state.tipoAtivo) {
+                } else if (
+                  state.feverTimer > 0 ||
+                  item.especial === 'saco' ||
+                  item.especial === 'coringa' ||
+                  item.tipo === state.tipoAtivo
+                ) {
                   state.combo += 1;
-                  state.maxCombo = Math.max(state.maxCombo, state.combo);
+                  state.maxComboPartida = Math.max(state.maxComboPartida, state.combo);
                   state.acertos += 1;
+                  perfil.totalAcertos = (perfil.totalAcertos || 0) + 1;
+
+                  // Ativa Fever Mode a cada 10x de combo
+                  if (state.combo > 0 && state.combo % 10 === 0 && state.feverTimer <= 0) {
+                    state.feverTimer = 6.0;
+                    canvasFrame.classList.add('fever-glow');
+                    tocarSintetizador('fever');
+                    addPopup(400, 220, '🔥 CHUVA DE RECICLAGEM 2X! 🔥', '#D97706');
+                  } else {
+                    tocarSintetizador('combo', state.combo);
+                  }
+
+                  // Verifica progresso da Missão Relâmpago
+                  let bonusMissao = 0;
+                  if (state.missao && (item.tipo === state.missao.tipo || item.especial === 'coringa')) {
+                    state.missao.atual += 1;
+                    if (state.missao.atual >= state.missao.meta) {
+                      bonusMissao = state.missao.bonus;
+                      addPopup(400, 185, `🎯 Missão Concluída! +${bonusMissao} pts`, '#2563EB');
+                      gerarNovaMissao();
+                    }
+                  }
 
                   let ganho = 1;
                   if (MODO_JOGO === 'campanha') {
-                    ganho = 1;
+                    const multFever = state.feverTimer > 0 ? 2 : 1;
+                    ganho = multFever + bonusMissao;
                     state.pontos = Math.min(40, state.pontos + ganho);
+
+                    // Avança fases (1 a 5 a cada 8 pontos)
+                    const novaFase = Math.min(5, Math.floor(state.pontos / 8) + 1);
+                    if (novaFase > state.faseAtual && state.pontos < 40) {
+                      state.faseAtual = novaFase;
+                      state.avisoFaseTexto =
+                        novaFase === 3
+                          ? 'FASE 3 — CUIDADO COM A PIZZA ENGORDURADA!'
+                          : `FASE ${novaFase} — VELOCIDADE AUMENTADA!`;
+                      state.avisoFaseTimer = 2.6;
+                    }
                   } else {
                     const extra = item.especial === 'saco' ? 5 : (item.bonus || 0);
-                    ganho = 10 + extra + Math.min(15, (state.combo - 1) * 2);
+                    const base = 10 + extra + Math.min(15, (state.combo - 1) * 2) + bonusMissao;
+                    ganho = state.feverTimer > 0 ? base * 2 : base;
                     state.pontos = Math.min(999, state.pontos + ganho);
+                    state.faseAtual = Math.min(5, Math.floor(state.acertos / 8) + 1);
                   }
 
-                  if (state.pontos > state.recorde) {
-                    state.recorde = state.pontos;
-                    localStorage.setItem('ecoguia_arcade_best', String(state.recorde));
-                  }
                   playSound(sons.acerto);
                   addBurst(item.x, 335, LIXEIRAS[state.tipoAtivo].cor);
                   addPopup(item.x, 305, `+${ganho}`, '#15803D');
-                  checkBadges();
+                  atualizarConquistasESave();
 
                   if (MODO_JOGO === 'campanha' && state.pontos >= 40) {
                     state.itens.splice(i, 1);
@@ -1618,7 +1998,7 @@ with aba_jogar:
               }
 
               if (item.y > 425) {
-                if (!item.especial) {
+                if (!item.especial && state.feverTimer <= 0) {
                   aplicarDano(item.x, 'Caiu no chão!', item.tipo);
                 }
                 state.itens.splice(i, 1);
@@ -1702,7 +2082,9 @@ with aba_jogar:
             });
           });
 
-          btnIniciar.addEventListener('click', iniciarJogo);
+          btnIniciar.addEventListener('click', () => iniciarJogo(false));
+          btnContinuar.addEventListener('click', () => iniciarJogo(true));
+          btnBaixarCard.addEventListener('click', baixarCardRecorde);
           btnPausar.addEventListener('click', alternarPausa);
           btnMute.addEventListener('click', () => {
             muted = !muted;
@@ -1718,7 +2100,7 @@ with aba_jogar:
           canvas.addEventListener('pointerdown', (e) => {
             canvas.focus();
             if (!state.rodando) {
-              iniciarJogo();
+              iniciarJogo(false);
               return;
             }
             moverParaPonteiro(e.clientX);
@@ -1738,7 +2120,7 @@ with aba_jogar:
               state.targetX = Math.min(canvas.width - 55, state.targetX + 52);
             } else if (e.code === 'Space') {
               e.preventDefault();
-              if (!state.rodando) iniciarJogo();
+              if (!state.rodando) iniciarJogo(false);
               else alternarPausa();
             } else if (e.key === 'p' || e.key === 'P') {
               alternarPausa();
@@ -1749,6 +2131,10 @@ with aba_jogar:
           });
 
           renderBadges();
+          atualizarBotaoCheckpoint();
+          if (NOME_JOGADOR) {
+            statusFoco.textContent = `Perfil carregado: ${NOME_JOGADOR} • Recorde: ${perfil.recordes[MODO_JOGO] || 0} pts`;
+          }
           requestAnimationFrame(loop);
         })();
       </script>
@@ -1757,14 +2143,14 @@ with aba_jogar:
     """
 
     html_final = (
-        html_template.replace("__ASSETS_URI__", json.dumps(assets_uri))
+        html_jogo.replace("__ASSETS_URI__", json.dumps(assets_uri))
         .replace("__NOME_JOGADOR__", json.dumps(nome_seguro))
         .replace("__MODO_JOGO__", json.dumps(modo_codigo))
         .replace("__GH_TOKEN__", json.dumps(GITHUB_TOKEN))
         .replace("__GH_REPO__", json.dumps(GITHUB_REPO))
     )
 
-    components.html(html_final, height=685, scrolling=False)
+    components.html(html_final, height=690, scrolling=False)
 
     # ==========================================================================
     # PÓDIO TOP 5 CENTRALIZADO LOGO ABAIXO DO JOGO
@@ -1806,9 +2192,110 @@ with aba_jogar:
 
 
 # ==============================================================================
-# ABA 2: ENCICLOPÉDIA "APRENDA JOGANDO"
+# ABA 2: ÁLBUM DA TURMA ECO DESBLOQUEÁVEL + GUIA CONAMA
 # ==============================================================================
 with aba_guia:
+    st.markdown("### 🌟 Álbum Colecionável da Turma Eco")
+    st.caption("Digite seu apelido na aba Jogar para visualizar os mascotes desbloqueados no seu perfil.")
+
+    html_album = """
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="utf-8" />
+      <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
+      <style>
+        body {
+          margin: 0;
+          padding: 4px;
+          background: transparent;
+          font-family: 'Nunito', sans-serif;
+        }
+        .album-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+          gap: 12px;
+        }
+        .card-mascote {
+          background: #FFFFFF;
+          border: 3px solid #1E293B;
+          border-radius: 20px;
+          padding: 12px 8px;
+          text-align: center;
+          box-shadow: 0 5px 0 #1E293B;
+        }
+        .card-mascote.bloqueado {
+          background: #E2E8F0;
+          border-style: dashed;
+        }
+        .card-mascote img {
+          height: 86px;
+          width: auto;
+          object-fit: contain;
+        }
+        .card-mascote.bloqueado img {
+          filter: brightness(0) opacity(0.32);
+        }
+        .nome-m {
+          font-family: 'Fredoka', sans-serif;
+          font-size: 14px;
+          color: #1E293B;
+          margin-top: 6px;
+        }
+        .meta-m {
+          font-size: 11.5px;
+          font-weight: 800;
+          color: #475569;
+          margin-top: 3px;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="album-grid" id="grid"></div>
+      <script>
+        const MASCOTES = __MASCOTES__;
+        const NOME = __NOME__;
+        const DEF = [
+          { nome: 'Planeta Iniciante', meta: 'Comece sua jornada', req: () => true },
+          { nome: 'Planeta Explorador', meta: 'Faça 11+ pts em uma partida', req: (p) => (p.recordes?.campanha >= 11 || p.recordes?.infinito >= 11 || p.recordes?.tempo >= 11) },
+          { nome: 'Super Guardião Eco', meta: 'Faça 26+ pts em uma partida', req: (p) => (p.recordes?.campanha >= 26 || p.recordes?.infinito >= 26 || p.recordes?.tempo >= 26) },
+          { nome: 'Lixeirinha Verde', meta: 'Alcance Combo 5x', req: (p) => (p.melhorCombo >= 5) },
+          { nome: 'Gotinha Protetora', meta: 'Use 2 Escudos 🛡️', req: (p) => (p.escudosUsados >= 2) },
+          { nome: 'Árvore Sabedoria', meta: 'Recicle 25 itens no total', req: (p) => (p.totalAcertos >= 25) },
+          { nome: 'Folhinha Turbo', meta: 'Ative o Fever 10x 🔥', req: (p) => (p.melhorCombo >= 10) }
+        ];
+
+        let perfil = {};
+        if (NOME) {
+          try {
+            perfil = JSON.parse(localStorage.getItem('ecoguia_perfil_' + NOME.trim().toLowerCase()) || '{}');
+          } catch (_) {}
+        }
+
+        const grid = document.getElementById('grid');
+        grid.innerHTML = DEF.map((m, i) => {
+          const ok = NOME && m.req(perfil);
+          const src = MASCOTES[i] || '';
+          return `
+            <div class="card-mascote ${ok ? '' : 'bloqueado'}">
+              <img src="${src}" alt="${m.nome}" />
+              <div class="nome-m">${ok ? m.nome : '???'}</div>
+              <div class="meta-m">${ok ? '✅ Desbloqueado!' : '🔒 ' + m.meta}</div>
+            </div>
+          `;
+        }).join('');
+      </script>
+    </body>
+    </html>
+    """
+    components.html(
+        html_album.replace("__MASCOTES__", json.dumps(assets_uri.get("mascotes", []))).replace(
+            "__NOME__", json.dumps(nome_seguro)
+        ),
+        height=230,
+        scrolling=False,
+    )
+
     st.markdown("### ♻️ Guia Rápido das Cores (Resolução CONAMA nº 275)")
     c1, c2, c3, c4, c5 = st.columns(5)
 
@@ -1818,7 +2305,7 @@ with aba_guia:
             <div class="wiki-card">
                 <h4 style="color:#2563EB;">🔵 1. Papel</h4>
                 <p>Jornais, revistas, caixas de papelão, folhas de caderno e envelopes.</p>
-                <p style="font-size:0.85rem; color:#B91C1C;"><b>Não recicla:</b> Papel engordurado (caixa de pizza suja), papel higiênico e guardanapos usados.</p>
+                <p style="font-size:0.85rem; color:#B91C1C;"><b>Não recicla:</b> Caixa de pizza engordurada, papel higiênico e guardanapos usados.</p>
             </div>
             """
         )
@@ -1827,8 +2314,8 @@ with aba_guia:
             """
             <div class="wiki-card">
                 <h4 style="color:#EF4444;">🔴 2. Plástico</h4>
-                <p>Garrafas PET, potes de alimentos, embalagens de produtos de limpeza e sacolas.</p>
-                <p style="font-size:0.85rem; color:#B91C1C;"><b>Dica:</b> Passe uma água rápida para tirar excesso de comida antes de descartar.</p>
+                <p>Garrafas PET, potes de alimentos, embalagens de limpeza e sacolas.</p>
+                <p style="font-size:0.85rem; color:#B91C1C;"><b>Dica:</b> Tire o excesso de líquido ou comida antes de descartar.</p>
             </div>
             """
         )
@@ -1838,7 +2325,7 @@ with aba_guia:
             <div class="wiki-card">
                 <h4 style="color:#15803D;">🟢 3. Vidro</h4>
                 <p>Garrafas de bebidas, potes de conserva, frascos de perfume e copos.</p>
-                <p style="font-size:0.85rem; color:#B91C1C;"><b>Atenção:</b> Espelhos, lâmpadas e porcelanas têm composição diferente e não vão aqui.</p>
+                <p style="font-size:0.85rem; color:#B91C1C;"><b>Atenção:</b> Espelhos, lâmpadas e porcelanas não vão na lixeira verde.</p>
             </div>
             """
         )
@@ -1847,7 +2334,7 @@ with aba_guia:
             """
             <div class="wiki-card">
                 <h4 style="color:#CA8A04;">🟡 4. Metal</h4>
-                <p>Latinhas de alumínio, latas de aço (milho, ervilha), tampas metálicas e ferragens.</p>
+                <p>Latinhas de alumínio, latas de aço (milho, ervilha) e tampas metálicas.</p>
                 <p style="font-size:0.85rem; color:#B91C1C;"><b>Importante:</b> Pilhas e baterias devem ir para pontos de coleta específicos.</p>
             </div>
             """
@@ -1857,14 +2344,8 @@ with aba_guia:
             """
             <div class="wiki-card">
                 <h4 style="color:#92400E;">🟤 5. Orgânico</h4>
-                <p>Cascas de frutas e legumes, restos de alimentos, borra de café e folhas secas.</p>
+                <p>Cascas de frutas e legumes, restos de alimentos, borra de café e pizza suja.</p>
                 <p style="font-size:0.85rem; color:#15803D;"><b>Destino ideal:</b> Compostagem para virar adubo rico em nutrientes!</p>
             </div>
             """
         )
-
-    if assets_uri.get("mascotes"):
-        imgs_html = "".join(
-            f'<img src="{uri}" alt="Mascote EcoGuia" />' for uri in assets_uri["mascotes"] if uri
-        )
-        st.html(f'<div class="mascote-strip">{imgs_html}</div>')
