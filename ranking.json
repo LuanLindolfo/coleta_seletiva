@@ -21,18 +21,18 @@
     "data": "29/11 09:18"
   },
   {
+    "nome": "Wendell",
+    "pontos": 22,
+    "fase": 3,
+    "modo": "campanha",
+    "data": "30/11 15:04"
+  },
+  {
     "nome": "Luan",
     "pontos": 16,
     "fase": 3,
     "modo": "campanha",
     "data": "28/11 15:41"
-  },
-  {
-    "nome": "Wendell",
-    "pontos": 12,
-    "fase": 2,
-    "modo": "campanha",
-    "data": "30/11 15:02"
   },
   {
     "nome": "ERIC",
