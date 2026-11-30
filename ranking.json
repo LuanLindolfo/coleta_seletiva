@@ -1,5 +1,12 @@
 [
   {
+    "nome": "Eric",
+    "pontos": 40,
+    "fase": 5,
+    "modo": "campanha",
+    "data": "30/11 10:42"
+  },
+  {
     "nome": "Luan Lindolfo",
     "pontos": 36,
     "fase": 5,
@@ -19,13 +26,6 @@
     "fase": 3,
     "modo": "campanha",
     "data": "28/11 15:41"
-  },
-  {
-    "nome": "Eric",
-    "pontos": 8,
-    "fase": 2,
-    "modo": "campanha",
-    "data": "30/11 10:41"
   },
   {
     "nome": "Laiane",
