@@ -35,18 +35,18 @@
     "data": "29/11 08:44"
   },
   {
+    "nome": "ERIC",
+    "pontos": 999,
+    "fase": 5,
+    "modo": "infinito",
+    "data": "30/11 10:52"
+  },
+  {
     "nome": "Luan",
     "pontos": 685,
     "fase": 4,
     "modo": "infinito",
     "data": "29/11 16:47"
-  },
-  {
-    "nome": "Eric",
-    "pontos": 377,
-    "fase": 3,
-    "modo": "infinito",
-    "data": "30/11 10:44"
   },
   {
     "nome": "Luan Lindolfo",
