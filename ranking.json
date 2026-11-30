@@ -7,6 +7,13 @@
     "data": "30/11 10:42"
   },
   {
+    "nome": "Miojo",
+    "pontos": 37,
+    "fase": 5,
+    "modo": "campanha",
+    "data": "30/11 15:07"
+  },
+  {
     "nome": "Luan Lindolfo",
     "pontos": 36,
     "fase": 5,
@@ -26,13 +33,6 @@
     "fase": 3,
     "modo": "campanha",
     "data": "30/11 15:04"
-  },
-  {
-    "nome": "Luan",
-    "pontos": 16,
-    "fase": 3,
-    "modo": "campanha",
-    "data": "28/11 15:41"
   },
   {
     "nome": "ERIC",
